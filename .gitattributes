@@ -1,0 +1,12 @@
+# Keep the working copy line endings predictable on every platform: the repo
+# is checked out on Windows and built on Linux CI, and shell scripts break
+# with CRLF.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.ttf binary
+*.jar binary
+*.keystore binary
+*.p12 binary
