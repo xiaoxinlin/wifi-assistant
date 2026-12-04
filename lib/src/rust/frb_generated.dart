@@ -7,6 +7,7 @@ import 'api.dart';
 import 'api/lan.dart';
 import 'api/model.dart';
 import 'api/store.dart';
+import 'api/wifi.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -70,7 +71,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -856716689;
+  int get rustContentHash => -2085590317;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -108,6 +109,16 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<String> crateApiVersion();
+
+  Future<WifiConnection> crateApiWifiWifiConnection();
+
+  Future<List<SavedProfile>> crateApiWifiWifiSavedProfiles();
+
+  Future<ScanResult> crateApiWifiWifiScan();
+
+  Future<void> crateApiWifiWifiSignalStop();
+
+  Stream<SignalSample> crateApiWifiWifiSignalStream();
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -457,6 +468,146 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiVersionConstMeta =>
       const TaskConstMeta(debugName: "version", argNames: []);
 
+  @override
+  Future<WifiConnection> crateApiWifiWifiConnection() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_wifi_connection,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiWifiWifiConnectionConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWifiWifiConnectionConstMeta =>
+      const TaskConstMeta(debugName: "wifi_connection", argNames: []);
+
+  @override
+  Future<List<SavedProfile>> crateApiWifiWifiSavedProfiles() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_saved_profile,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiWifiWifiSavedProfilesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWifiWifiSavedProfilesConstMeta =>
+      const TaskConstMeta(debugName: "wifi_saved_profiles", argNames: []);
+
+  @override
+  Future<ScanResult> crateApiWifiWifiScan() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_scan_result,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiWifiWifiScanConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWifiWifiScanConstMeta =>
+      const TaskConstMeta(debugName: "wifi_scan", argNames: []);
+
+  @override
+  Future<void> crateApiWifiWifiSignalStop() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiWifiWifiSignalStopConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWifiWifiSignalStopConstMeta =>
+      const TaskConstMeta(debugName: "wifi_signal_stop", argNames: []);
+
+  @override
+  Stream<SignalSample> crateApiWifiWifiSignalStream() {
+    final sink = RustStreamSink<SignalSample>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_StreamSink_signal_sample_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 17,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiWifiWifiSignalStreamConstMeta,
+          argValues: [sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiWifiWifiSignalStreamConstMeta =>
+      const TaskConstMeta(debugName: "wifi_signal_stream", argNames: ["sink"]);
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -465,6 +616,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RustStreamSink<LanEvent> dco_decode_StreamSink_lan_event_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<SignalSample> dco_decode_StreamSink_signal_sample_Sse(
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -503,6 +662,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  ChannelLoad dco_decode_channel_load(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ChannelLoad(
+      channel: dco_decode_u_32(arr[0]),
+      band: dco_decode_String(arr[1]),
+      networks: dco_decode_u_32(arr[2]),
+      load: dco_decode_u_32(arr[3]),
+    );
+  }
+
+  @protected
+  ChannelPlan dco_decode_channel_plan(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ChannelPlan(
+      band: dco_decode_String(arr[0]),
+      loads: dco_decode_list_channel_load(arr[1]),
+      recommended: dco_decode_u_32(arr[2]),
+    );
   }
 
   @protected
@@ -605,6 +791,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ChannelLoad> dco_decode_list_channel_load(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_channel_load).toList();
+  }
+
+  @protected
+  List<ChannelPlan> dco_decode_list_channel_plan(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_channel_plan).toList();
+  }
+
+  @protected
   List<KnownDevice> dco_decode_list_known_device(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_known_device).toList();
@@ -626,6 +824,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<SavedProfile> dco_decode_list_saved_profile(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_saved_profile).toList();
+  }
+
+  @protected
+  List<WlanNetwork> dco_decode_list_wlan_network(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_wlan_network).toList();
   }
 
   @protected
@@ -684,6 +894,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SavedProfile dco_decode_saved_profile(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return SavedProfile(
+      ssid: dco_decode_String(arr[0]),
+      auth: dco_decode_String(arr[1]),
+      cipher: dco_decode_String(arr[2]),
+      open: dco_decode_bool(arr[3]),
+      hidden: dco_decode_bool(arr[4]),
+      key: dco_decode_opt_String(arr[5]),
+      qrPayload: dco_decode_opt_String(arr[6]),
+    );
+  }
+
+  @protected
+  ScanResult dco_decode_scan_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ScanResult(
+      networks: dco_decode_list_wlan_network(arr[0]),
+      plans: dco_decode_list_channel_plan(arr[1]),
+      durationMs: dco_decode_u_64(arr[2]),
+    );
+  }
+
+  @protected
   ScanSummary dco_decode_scan_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -695,6 +935,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       scanned: dco_decode_u_32(arr[2]),
       found: dco_decode_u_32(arr[3]),
       durationMs: dco_decode_u_64(arr[4]),
+    );
+  }
+
+  @protected
+  SignalSample dco_decode_signal_sample(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return SignalSample(
+      atMs: dco_decode_u_64(arr[0]),
+      connected: dco_decode_bool(arr[1]),
+      signal: dco_decode_u_32(arr[2]),
+      rssi: dco_decode_i_32(arr[3]),
+      rxRateKbps: dco_decode_u_32(arr[4]),
+      txRateKbps: dco_decode_u_32(arr[5]),
     );
   }
 
@@ -729,6 +985,52 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WifiConnection dco_decode_wifi_connection(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    return WifiConnection(
+      interfaceName: dco_decode_String(arr[0]),
+      ssid: dco_decode_String(arr[1]),
+      bssid: dco_decode_String(arr[2]),
+      signal: dco_decode_u_32(arr[3]),
+      rssi: dco_decode_i_32(arr[4]),
+      channel: dco_decode_u_32(arr[5]),
+      frequencyKhz: dco_decode_u_32(arr[6]),
+      band: dco_decode_String(arr[7]),
+      phy: dco_decode_String(arr[8]),
+      rxRateKbps: dco_decode_u_32(arr[9]),
+      txRateKbps: dco_decode_u_32(arr[10]),
+      auth: dco_decode_String(arr[11]),
+      cipher: dco_decode_String(arr[12]),
+      profile: dco_decode_String(arr[13]),
+    );
+  }
+
+  @protected
+  WlanNetwork dco_decode_wlan_network(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    return WlanNetwork(
+      ssid: dco_decode_String(arr[0]),
+      bssid: dco_decode_String(arr[1]),
+      signal: dco_decode_u_32(arr[2]),
+      rssi: dco_decode_i_32(arr[3]),
+      channel: dco_decode_u_32(arr[4]),
+      frequencyKhz: dco_decode_u_32(arr[5]),
+      band: dco_decode_String(arr[6]),
+      phy: dco_decode_String(arr[7]),
+      auth: dco_decode_String(arr[8]),
+      cipher: dco_decode_String(arr[9]),
+      secured: dco_decode_bool(arr[10]),
+      hasProfile: dco_decode_bool(arr[11]),
+    );
+  }
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_String(deserializer);
@@ -737,6 +1039,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RustStreamSink<LanEvent> sse_decode_StreamSink_lan_event_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<SignalSample> sse_decode_StreamSink_signal_sample_Sse(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -780,6 +1090,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
+  ChannelLoad sse_decode_channel_load(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_channel = sse_decode_u_32(deserializer);
+    var var_band = sse_decode_String(deserializer);
+    var var_networks = sse_decode_u_32(deserializer);
+    var var_load = sse_decode_u_32(deserializer);
+    return ChannelLoad(
+      channel: var_channel,
+      band: var_band,
+      networks: var_networks,
+      load: var_load,
+    );
+  }
+
+  @protected
+  ChannelPlan sse_decode_channel_plan(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_band = sse_decode_String(deserializer);
+    var var_loads = sse_decode_list_channel_load(deserializer);
+    var var_recommended = sse_decode_u_32(deserializer);
+    return ChannelPlan(
+      band: var_band,
+      loads: var_loads,
+      recommended: var_recommended,
+    );
   }
 
   @protected
@@ -913,6 +1251,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ChannelLoad> sse_decode_list_channel_load(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ChannelLoad>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_channel_load(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ChannelPlan> sse_decode_list_channel_plan(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ChannelPlan>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_channel_plan(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<KnownDevice> sse_decode_list_known_device(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -950,6 +1312,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<SavedProfile> sse_decode_list_saved_profile(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SavedProfile>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_saved_profile(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<WlanNetwork> sse_decode_list_wlan_network(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <WlanNetwork>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_wlan_network(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -1037,6 +1425,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SavedProfile sse_decode_saved_profile(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_ssid = sse_decode_String(deserializer);
+    var var_auth = sse_decode_String(deserializer);
+    var var_cipher = sse_decode_String(deserializer);
+    var var_open = sse_decode_bool(deserializer);
+    var var_hidden = sse_decode_bool(deserializer);
+    var var_key = sse_decode_opt_String(deserializer);
+    var var_qrPayload = sse_decode_opt_String(deserializer);
+    return SavedProfile(
+      ssid: var_ssid,
+      auth: var_auth,
+      cipher: var_cipher,
+      open: var_open,
+      hidden: var_hidden,
+      key: var_key,
+      qrPayload: var_qrPayload,
+    );
+  }
+
+  @protected
+  ScanResult sse_decode_scan_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_networks = sse_decode_list_wlan_network(deserializer);
+    var var_plans = sse_decode_list_channel_plan(deserializer);
+    var var_durationMs = sse_decode_u_64(deserializer);
+    return ScanResult(
+      networks: var_networks,
+      plans: var_plans,
+      durationMs: var_durationMs,
+    );
+  }
+
+  @protected
   ScanSummary sse_decode_scan_summary(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_interface_ = sse_decode_String(deserializer);
@@ -1050,6 +1472,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       scanned: var_scanned,
       found: var_found,
       durationMs: var_durationMs,
+    );
+  }
+
+  @protected
+  SignalSample sse_decode_signal_sample(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_atMs = sse_decode_u_64(deserializer);
+    var var_connected = sse_decode_bool(deserializer);
+    var var_signal = sse_decode_u_32(deserializer);
+    var var_rssi = sse_decode_i_32(deserializer);
+    var var_rxRateKbps = sse_decode_u_32(deserializer);
+    var var_txRateKbps = sse_decode_u_32(deserializer);
+    return SignalSample(
+      atMs: var_atMs,
+      connected: var_connected,
+      signal: var_signal,
+      rssi: var_rssi,
+      rxRateKbps: var_rxRateKbps,
+      txRateKbps: var_txRateKbps,
     );
   }
 
@@ -1083,6 +1524,72 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WifiConnection sse_decode_wifi_connection(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_interfaceName = sse_decode_String(deserializer);
+    var var_ssid = sse_decode_String(deserializer);
+    var var_bssid = sse_decode_String(deserializer);
+    var var_signal = sse_decode_u_32(deserializer);
+    var var_rssi = sse_decode_i_32(deserializer);
+    var var_channel = sse_decode_u_32(deserializer);
+    var var_frequencyKhz = sse_decode_u_32(deserializer);
+    var var_band = sse_decode_String(deserializer);
+    var var_phy = sse_decode_String(deserializer);
+    var var_rxRateKbps = sse_decode_u_32(deserializer);
+    var var_txRateKbps = sse_decode_u_32(deserializer);
+    var var_auth = sse_decode_String(deserializer);
+    var var_cipher = sse_decode_String(deserializer);
+    var var_profile = sse_decode_String(deserializer);
+    return WifiConnection(
+      interfaceName: var_interfaceName,
+      ssid: var_ssid,
+      bssid: var_bssid,
+      signal: var_signal,
+      rssi: var_rssi,
+      channel: var_channel,
+      frequencyKhz: var_frequencyKhz,
+      band: var_band,
+      phy: var_phy,
+      rxRateKbps: var_rxRateKbps,
+      txRateKbps: var_txRateKbps,
+      auth: var_auth,
+      cipher: var_cipher,
+      profile: var_profile,
+    );
+  }
+
+  @protected
+  WlanNetwork sse_decode_wlan_network(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_ssid = sse_decode_String(deserializer);
+    var var_bssid = sse_decode_String(deserializer);
+    var var_signal = sse_decode_u_32(deserializer);
+    var var_rssi = sse_decode_i_32(deserializer);
+    var var_channel = sse_decode_u_32(deserializer);
+    var var_frequencyKhz = sse_decode_u_32(deserializer);
+    var var_band = sse_decode_String(deserializer);
+    var var_phy = sse_decode_String(deserializer);
+    var var_auth = sse_decode_String(deserializer);
+    var var_cipher = sse_decode_String(deserializer);
+    var var_secured = sse_decode_bool(deserializer);
+    var var_hasProfile = sse_decode_bool(deserializer);
+    return WlanNetwork(
+      ssid: var_ssid,
+      bssid: var_bssid,
+      signal: var_signal,
+      rssi: var_rssi,
+      channel: var_channel,
+      frequencyKhz: var_frequencyKhz,
+      band: var_band,
+      phy: var_phy,
+      auth: var_auth,
+      cipher: var_cipher,
+      secured: var_secured,
+      hasProfile: var_hasProfile,
+    );
+  }
+
+  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
     SseSerializer serializer,
@@ -1101,6 +1608,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.setupAndSerialize(
         codec: SseCodec(
           decodeSuccessData: sse_decode_lan_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_signal_sample_Sse(
+    RustStreamSink<SignalSample> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_signal_sample,
           decodeErrorData: sse_decode_AnyhowException,
         ),
       ),
@@ -1151,6 +1675,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_channel_load(ChannelLoad self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.channel, serializer);
+    sse_encode_String(self.band, serializer);
+    sse_encode_u_32(self.networks, serializer);
+    sse_encode_u_32(self.load, serializer);
+  }
+
+  @protected
+  void sse_encode_channel_plan(ChannelPlan self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.band, serializer);
+    sse_encode_list_channel_load(self.loads, serializer);
+    sse_encode_u_32(self.recommended, serializer);
   }
 
   @protected
@@ -1236,6 +1777,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_channel_load(
+    List<ChannelLoad> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_channel_load(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_channel_plan(
+    List<ChannelPlan> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_channel_plan(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_known_device(
     List<KnownDevice> self,
     SseSerializer serializer,
@@ -1277,6 +1842,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_saved_profile(
+    List<SavedProfile> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_saved_profile(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_wlan_network(
+    List<WlanNetwork> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_wlan_network(item, serializer);
+    }
   }
 
   @protected
@@ -1347,6 +1936,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_saved_profile(SavedProfile self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.ssid, serializer);
+    sse_encode_String(self.auth, serializer);
+    sse_encode_String(self.cipher, serializer);
+    sse_encode_bool(self.open, serializer);
+    sse_encode_bool(self.hidden, serializer);
+    sse_encode_opt_String(self.key, serializer);
+    sse_encode_opt_String(self.qrPayload, serializer);
+  }
+
+  @protected
+  void sse_encode_scan_result(ScanResult self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_wlan_network(self.networks, serializer);
+    sse_encode_list_channel_plan(self.plans, serializer);
+    sse_encode_u_64(self.durationMs, serializer);
+  }
+
+  @protected
   void sse_encode_scan_summary(ScanSummary self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.interface_, serializer);
@@ -1354,6 +1963,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.scanned, serializer);
     sse_encode_u_32(self.found, serializer);
     sse_encode_u_64(self.durationMs, serializer);
+  }
+
+  @protected
+  void sse_encode_signal_sample(SignalSample self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.atMs, serializer);
+    sse_encode_bool(self.connected, serializer);
+    sse_encode_u_32(self.signal, serializer);
+    sse_encode_i_32(self.rssi, serializer);
+    sse_encode_u_32(self.rxRateKbps, serializer);
+    sse_encode_u_32(self.txRateKbps, serializer);
   }
 
   @protected
@@ -1383,5 +2003,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_unit(void self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  void sse_encode_wifi_connection(
+    WifiConnection self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.interfaceName, serializer);
+    sse_encode_String(self.ssid, serializer);
+    sse_encode_String(self.bssid, serializer);
+    sse_encode_u_32(self.signal, serializer);
+    sse_encode_i_32(self.rssi, serializer);
+    sse_encode_u_32(self.channel, serializer);
+    sse_encode_u_32(self.frequencyKhz, serializer);
+    sse_encode_String(self.band, serializer);
+    sse_encode_String(self.phy, serializer);
+    sse_encode_u_32(self.rxRateKbps, serializer);
+    sse_encode_u_32(self.txRateKbps, serializer);
+    sse_encode_String(self.auth, serializer);
+    sse_encode_String(self.cipher, serializer);
+    sse_encode_String(self.profile, serializer);
+  }
+
+  @protected
+  void sse_encode_wlan_network(WlanNetwork self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.ssid, serializer);
+    sse_encode_String(self.bssid, serializer);
+    sse_encode_u_32(self.signal, serializer);
+    sse_encode_i_32(self.rssi, serializer);
+    sse_encode_u_32(self.channel, serializer);
+    sse_encode_u_32(self.frequencyKhz, serializer);
+    sse_encode_String(self.band, serializer);
+    sse_encode_String(self.phy, serializer);
+    sse_encode_String(self.auth, serializer);
+    sse_encode_String(self.cipher, serializer);
+    sse_encode_bool(self.secured, serializer);
+    sse_encode_bool(self.hasProfile, serializer);
   }
 }

@@ -230,3 +230,117 @@ impl Default for KnownDevice {
         }
     }
 }
+
+/// One reading of the signal of the current Wi-Fi connection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SignalSample {
+    /// Unix time in milliseconds.
+    pub at_ms: u64,
+    /// False when the adapter is not connected.
+    pub connected: bool,
+    /// Signal quality in percent (0–100).
+    pub signal: u32,
+    /// Receive signal strength in dBm, e.g. -57.
+    pub rssi: i32,
+    /// Link rates in kbit/s.
+    pub rx_rate_kbps: u32,
+    pub tx_rate_kbps: u32,
+}
+
+/// The network the Wi-Fi adapter is connected to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WifiConnection {
+    /// Description of the adapter, e.g. "Intel(R) Wi-Fi 6 AX201 160MHz".
+    pub interface_name: String,
+    pub ssid: String,
+    pub bssid: String,
+    /// Signal quality in percent (0–100).
+    pub signal: u32,
+    /// Receive signal strength in dBm.
+    pub rssi: i32,
+    pub channel: u32,
+    pub frequency_khz: u32,
+    /// "2.4G", "5G" or "6G".
+    pub band: String,
+    /// "a", "b", "g", "n", "ac", "ax" or "be".
+    pub phy: String,
+    pub rx_rate_kbps: u32,
+    pub tx_rate_kbps: u32,
+    /// E.g. "WPA2-Personal".
+    pub auth: String,
+    /// E.g. "AES".
+    pub cipher: String,
+    /// Name of the saved profile the connection used; empty otherwise.
+    pub profile: String,
+}
+
+/// One access point a scan saw.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WlanNetwork {
+    /// Empty for a hidden network.
+    pub ssid: String,
+    pub bssid: String,
+    /// Signal quality in percent (0–100).
+    pub signal: u32,
+    pub rssi: i32,
+    pub channel: u32,
+    pub frequency_khz: u32,
+    /// "2.4G", "5G" or "6G".
+    pub band: String,
+    /// "a", "b", "g", "n", "ac", "ax" or "be".
+    pub phy: String,
+    /// E.g. "WPA2-Personal"; empty when the scan did not learn it.
+    pub auth: String,
+    /// E.g. "AES"; empty when the scan did not learn it.
+    pub cipher: String,
+    pub secured: bool,
+    /// A saved profile exists for this network.
+    pub has_profile: bool,
+}
+
+/// How crowded one channel is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChannelLoad {
+    pub channel: u32,
+    pub band: String,
+    /// Access points on (or overlapping) the channel.
+    pub networks: u32,
+    /// 0–100, weighing strong networks more than distant ones.
+    pub load: u32,
+}
+
+/// The channels of one band and the least crowded of them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChannelPlan {
+    pub band: String,
+    pub loads: Vec<ChannelLoad>,
+    /// The usual channel with the least load; 0 when the band has none.
+    pub recommended: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScanResult {
+    /// Strongest first.
+    pub networks: Vec<WlanNetwork>,
+    pub plans: Vec<ChannelPlan>,
+    pub duration_ms: u64,
+}
+
+/// A network the system remembers, with its key when it can be read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedProfile {
+    pub ssid: String,
+    /// E.g. "WPA2-Personal".
+    pub auth: String,
+    /// E.g. "AES".
+    pub cipher: String,
+    /// No key is needed.
+    pub open: bool,
+    /// The network does not broadcast its name.
+    pub hidden: bool,
+    /// Plaintext key; `None` for open networks, 802.1X networks, or when the
+    /// system did not hand it out.
+    pub key: Option<String>,
+    /// `WIFI:` text for a QR code that joins the network.
+    pub qr_payload: Option<String>,
+}

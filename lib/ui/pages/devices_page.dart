@@ -4,6 +4,7 @@ import '../../core/devices_controller.dart';
 import '../../core/device_view.dart';
 import '../../core/runtime.dart';
 import '../device_style.dart';
+import '../widgets/info_card.dart';
 import 'device_detail_page.dart';
 
 /// Devices tab: the network, the sweep status and every device on the LAN.
@@ -391,10 +392,10 @@ class _DeviceTile extends StatelessWidget {
           const SizedBox(width: 8),
           // Without an alias the row is already called "本机"; the tag would
           // repeat the name.
-          if (view.isSelf && view.name != '本机') const _Tag('本机'),
-          if (view.isGateway) const _Tag('网关'),
-          if (view.isKnown) const _Tag('我的'),
-          if (view.isStranger) const _Tag('陌生', warning: true),
+          if (view.isSelf && view.name != '本机') const Tag('本机'),
+          if (view.isGateway) const Tag('网关'),
+          if (view.isKnown) const Tag('我的'),
+          if (view.isStranger) const Tag('陌生', warning: true),
         ],
       ),
       subtitle: Text(
@@ -420,30 +421,6 @@ class _DeviceTile extends StatelessWidget {
             )
           : null,
       onTap: onTap,
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag(this.text, {this.warning = false});
-
-  final String text;
-  final bool warning;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = warning ? scheme.error : scheme.tertiary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 11, color: color, height: 1.3),
-      ),
     );
   }
 }

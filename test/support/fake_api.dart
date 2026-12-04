@@ -15,6 +15,17 @@ class FakeApi extends RustLibApi {
   List<NetInterface> interfaces = [];
   List<KnownDevice> known = [];
 
+  /// Null means the adapter is not connected.
+  WifiConnection? connection;
+  ScanResult? scanResult;
+
+  /// Thrown by the next scan instead of returning a result.
+  Object? scanError;
+  List<SavedProfile> profiles = [];
+
+  /// Signal samples delivered to whoever listens.
+  final samples = StreamController<SignalSample>.broadcast();
+
   void emit(LanEvent event) {
     for (final scan in heldScans) {
       scan.add(event);
@@ -66,6 +77,31 @@ class FakeApi extends RustLibApi {
     firstSeenMs: BigInt.zero,
     lastSeenMs: BigInt.zero,
   );
+
+  @override
+  Future<WifiConnection> crateApiWifiWifiConnection() async =>
+      connection ?? (throw 'Wi-Fi 没有连接到网络');
+
+  @override
+  Future<ScanResult> crateApiWifiWifiScan() async {
+    calls.add('wifi-scan');
+    if (scanError case final error?) throw error;
+    return scanResult ??
+        ScanResult(networks: [], plans: [], durationMs: BigInt.zero);
+  }
+
+  @override
+  Future<List<SavedProfile>> crateApiWifiWifiSavedProfiles() async => profiles;
+
+  @override
+  Stream<SignalSample> crateApiWifiWifiSignalStream() {
+    calls.add('wifi-signal');
+    return samples.stream;
+  }
+
+  @override
+  Future<void> crateApiWifiWifiSignalStop() async =>
+      calls.add('wifi-signal-stop');
 
   @override
   Future<void> crateApiLanLanCancel() async => calls.add('cancel');
@@ -216,3 +252,72 @@ LanEvent finished(int foundCount) => LanEvent(
 
 LanEvent failed(String message) =>
     LanEvent(kind: LanEventKind.failed, total: 0, done: 0, message: message);
+
+/// A connection to a Wi-Fi 6 router on channel 153.
+WifiConnection wifiConnectionFixture({
+  String ssid = 'xiaonan',
+  int signal = 82,
+}) => WifiConnection(
+  interfaceName: 'Intel(R) Wi-Fi 6 AX201 160MHz',
+  ssid: ssid,
+  bssid: '74:05:A5:D7:91:EE',
+  signal: signal,
+  rssi: signal ~/ 2 - 100,
+  channel: 153,
+  frequencyKhz: 5765000,
+  band: '5G',
+  phy: 'ax',
+  rxRateKbps: 866700,
+  txRateKbps: 780000,
+  auth: 'WPA2-Personal',
+  cipher: 'AES',
+  profile: ssid,
+);
+
+/// One access point of a scan.
+WlanNetwork ap(
+  String ssid,
+  int channel,
+  int signal, {
+  String band = '2.4G',
+  String auth = 'WPA2-Personal',
+  bool hasProfile = false,
+}) => WlanNetwork(
+  ssid: ssid,
+  bssid: '',
+  signal: signal,
+  rssi: signal ~/ 2 - 100,
+  channel: channel,
+  frequencyKhz: 0,
+  band: band,
+  phy: 'n',
+  auth: auth,
+  cipher: 'AES',
+  secured: auth != '开放',
+  hasProfile: hasProfile,
+);
+
+ChannelPlan planOf(String band, Map<int, int> loads, int recommended) =>
+    ChannelPlan(
+      band: band,
+      loads: [
+        for (final MapEntry(key: channel, value: load) in loads.entries)
+          ChannelLoad(
+            channel: channel,
+            band: band,
+            networks: load > 0 ? 1 : 0,
+            load: load,
+          ),
+      ],
+      recommended: recommended,
+    );
+
+SignalSample sampleOf(int atMs, int signal, {bool connected = true}) =>
+    SignalSample(
+      atMs: BigInt.from(atMs),
+      connected: connected,
+      signal: signal,
+      rssi: signal ~/ 2 - 100,
+      rxRateKbps: 866700,
+      txRateKbps: 866700,
+    );

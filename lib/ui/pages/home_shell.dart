@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/devices_controller.dart';
+import '../../core/network_controller.dart';
 import '../../core/runtime.dart';
 import 'devices_page.dart';
+import 'network_page.dart';
 import 'placeholder_page.dart';
 import 'settings_page.dart';
 
@@ -27,8 +29,9 @@ const _destinations = [
 /// The pages live in an [IndexedStack] so each keeps its state (and its live
 /// streams) while another tab is shown. Widths of 840+ get a side rail.
 ///
-/// The shell owns the [DevicesController]: the first sweep starts by itself
-/// as soon as the Rust core is up.
+/// The shell owns the [DevicesController] and the [NetworkController]: the
+/// first LAN sweep starts by itself as soon as the Rust core is up, and the
+/// Wi-Fi signal is recorded only while the Network tab is on screen.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.runtime});
 
@@ -40,10 +43,20 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   final _devices = DevicesController();
+  final _network = NetworkController();
   bool _started = false;
   int _index = 0;
 
-  void _select(int index) => setState(() => _index = index);
+  static const _networkTab = 1;
+
+  void _select(int index) {
+    setState(() => _index = index);
+    if (index == _networkTab) {
+      unawaited(_network.startSampling());
+    } else if (_network.isSampling) {
+      unawaited(_network.stopSampling());
+    }
+  }
 
   @override
   void initState() {
@@ -67,6 +80,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _start() async {
+    unawaited(_network.load());
     try {
       await _devices.load();
     } catch (_) {
@@ -79,6 +93,7 @@ class _HomeShellState extends State<HomeShell> {
   void dispose() {
     widget.runtime.removeListener(_onRuntime);
     _devices.dispose();
+    _network.dispose();
     super.dispose();
   }
 
@@ -86,7 +101,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final pages = [
       DevicesPage(runtime: widget.runtime, devices: _devices),
-      const PlaceholderPage(title: '网络', subtitle: '当前 WiFi 详情、信道分析、已保存网络'),
+      NetworkPage(network: _network),
       const PlaceholderPage(title: '工具', subtitle: 'Ping、路由追踪、端口扫描、DNS、测速、诊断'),
       SettingsPage(runtime: widget.runtime),
     ];

@@ -7,6 +7,7 @@ import 'api.dart';
 import 'api/lan.dart';
 import 'api/model.dart';
 import 'api/store.dart';
+import 'api/wifi.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -31,6 +32,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<LanEvent> dco_decode_StreamSink_lan_event_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<SignalSample> dco_decode_StreamSink_signal_sample_Sse(
+    dynamic raw,
+  );
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -47,6 +53,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  ChannelLoad dco_decode_channel_load(dynamic raw);
+
+  @protected
+  ChannelPlan dco_decode_channel_plan(dynamic raw);
 
   @protected
   DeviceMeta dco_decode_device_meta(dynamic raw);
@@ -73,6 +85,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<ChannelLoad> dco_decode_list_channel_load(dynamic raw);
+
+  @protected
+  List<ChannelPlan> dco_decode_list_channel_plan(dynamic raw);
+
+  @protected
   List<KnownDevice> dco_decode_list_known_device(dynamic raw);
 
   @protected
@@ -83,6 +101,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<SavedProfile> dco_decode_list_saved_profile(dynamic raw);
+
+  @protected
+  List<WlanNetwork> dco_decode_list_wlan_network(dynamic raw);
 
   @protected
   NetInterface dco_decode_net_interface(dynamic raw);
@@ -103,7 +127,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformCaps dco_decode_platform_caps(dynamic raw);
 
   @protected
+  SavedProfile dco_decode_saved_profile(dynamic raw);
+
+  @protected
+  ScanResult dco_decode_scan_result(dynamic raw);
+
+  @protected
   ScanSummary dco_decode_scan_summary(dynamic raw);
+
+  @protected
+  SignalSample dco_decode_signal_sample(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -121,10 +154,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  WifiConnection dco_decode_wifi_connection(dynamic raw);
+
+  @protected
+  WlanNetwork dco_decode_wlan_network(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<LanEvent> sse_decode_StreamSink_lan_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<SignalSample> sse_decode_StreamSink_signal_sample_Sse(
     SseDeserializer deserializer,
   );
 
@@ -145,6 +189,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  ChannelLoad sse_decode_channel_load(SseDeserializer deserializer);
+
+  @protected
+  ChannelPlan sse_decode_channel_plan(SseDeserializer deserializer);
 
   @protected
   DeviceMeta sse_decode_device_meta(SseDeserializer deserializer);
@@ -171,6 +221,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<ChannelLoad> sse_decode_list_channel_load(SseDeserializer deserializer);
+
+  @protected
+  List<ChannelPlan> sse_decode_list_channel_plan(SseDeserializer deserializer);
+
+  @protected
   List<KnownDevice> sse_decode_list_known_device(SseDeserializer deserializer);
 
   @protected
@@ -183,6 +239,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<SavedProfile> sse_decode_list_saved_profile(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<WlanNetwork> sse_decode_list_wlan_network(SseDeserializer deserializer);
 
   @protected
   NetInterface sse_decode_net_interface(SseDeserializer deserializer);
@@ -207,7 +271,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformCaps sse_decode_platform_caps(SseDeserializer deserializer);
 
   @protected
+  SavedProfile sse_decode_saved_profile(SseDeserializer deserializer);
+
+  @protected
+  ScanResult sse_decode_scan_result(SseDeserializer deserializer);
+
+  @protected
   ScanSummary sse_decode_scan_summary(SseDeserializer deserializer);
+
+  @protected
+  SignalSample sse_decode_signal_sample(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -225,6 +298,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  WifiConnection sse_decode_wifi_connection(SseDeserializer deserializer);
+
+  @protected
+  WlanNetwork sse_decode_wlan_network(SseDeserializer deserializer);
+
+  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
     SseSerializer serializer,
@@ -233,6 +312,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_lan_event_Sse(
     RustStreamSink<LanEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_signal_sample_Sse(
+    RustStreamSink<SignalSample> self,
     SseSerializer serializer,
   );
 
@@ -264,6 +349,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_channel_load(ChannelLoad self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_channel_plan(ChannelPlan self, SseSerializer serializer);
+
+  @protected
   void sse_encode_device_meta(DeviceMeta self, SseSerializer serializer);
 
   @protected
@@ -288,6 +379,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_channel_load(
+    List<ChannelLoad> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_channel_plan(
+    List<ChannelPlan> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_known_device(
     List<KnownDevice> self,
     SseSerializer serializer,
@@ -308,6 +411,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_saved_profile(
+    List<SavedProfile> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_wlan_network(
+    List<WlanNetwork> self,
     SseSerializer serializer,
   );
 
@@ -336,7 +451,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_platform_caps(PlatformCaps self, SseSerializer serializer);
 
   @protected
+  void sse_encode_saved_profile(SavedProfile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_scan_result(ScanResult self, SseSerializer serializer);
+
+  @protected
   void sse_encode_scan_summary(ScanSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_signal_sample(SignalSample self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);
@@ -352,6 +476,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_wifi_connection(
+    WifiConnection self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_wlan_network(WlanNetwork self, SseSerializer serializer);
 }
 
 // Section: wire_class

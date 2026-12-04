@@ -68,7 +68,9 @@ void main() {
 
     await tester.tap(find.text('网络'));
     await tester.pumpAndSettle();
-    expect(find.text('当前 WiFi 详情、信道分析、已保存网络'), findsOneWidget);
+    expect(find.text('当前连接'), findsOneWidget);
+    expect(find.text('信道分析'), findsOneWidget);
+    expect(find.text('已保存网络'), findsOneWidget);
 
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();

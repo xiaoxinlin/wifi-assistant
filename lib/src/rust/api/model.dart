@@ -7,8 +7,68 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `from_key`, `key`, `label`
+
+/// How crowded one channel is.
+class ChannelLoad {
+  final int channel;
+  final String band;
+
+  /// Access points on (or overlapping) the channel.
+  final int networks;
+
+  /// 0–100, weighing strong networks more than distant ones.
+  final int load;
+
+  const ChannelLoad({
+    required this.channel,
+    required this.band,
+    required this.networks,
+    required this.load,
+  });
+
+  @override
+  int get hashCode =>
+      channel.hashCode ^ band.hashCode ^ networks.hashCode ^ load.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ChannelLoad &&
+          runtimeType == other.runtimeType &&
+          channel == other.channel &&
+          band == other.band &&
+          networks == other.networks &&
+          load == other.load;
+}
+
+/// The channels of one band and the least crowded of them.
+class ChannelPlan {
+  final String band;
+  final List<ChannelLoad> loads;
+
+  /// The usual channel with the least load; 0 when the band has none.
+  final int recommended;
+
+  const ChannelPlan({
+    required this.band,
+    required this.loads,
+    required this.recommended,
+  });
+
+  @override
+  int get hashCode => band.hashCode ^ loads.hashCode ^ recommended.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ChannelPlan &&
+          runtimeType == other.runtimeType &&
+          band == other.band &&
+          loads == other.loads &&
+          recommended == other.recommended;
+}
 
 /// User-supplied facts about one device.
 class DeviceMeta {
@@ -384,6 +444,88 @@ class PlatformCaps {
           tray == other.tray;
 }
 
+/// A network the system remembers, with its key when it can be read.
+class SavedProfile {
+  final String ssid;
+
+  /// E.g. "WPA2-Personal".
+  final String auth;
+
+  /// E.g. "AES".
+  final String cipher;
+
+  /// No key is needed.
+  final bool open;
+
+  /// The network does not broadcast its name.
+  final bool hidden;
+
+  /// Plaintext key; `None` for open networks, 802.1X networks, or when the
+  /// system did not hand it out.
+  final String? key;
+
+  /// `WIFI:` text for a QR code that joins the network.
+  final String? qrPayload;
+
+  const SavedProfile({
+    required this.ssid,
+    required this.auth,
+    required this.cipher,
+    required this.open,
+    required this.hidden,
+    this.key,
+    this.qrPayload,
+  });
+
+  @override
+  int get hashCode =>
+      ssid.hashCode ^
+      auth.hashCode ^
+      cipher.hashCode ^
+      open.hashCode ^
+      hidden.hashCode ^
+      key.hashCode ^
+      qrPayload.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SavedProfile &&
+          runtimeType == other.runtimeType &&
+          ssid == other.ssid &&
+          auth == other.auth &&
+          cipher == other.cipher &&
+          open == other.open &&
+          hidden == other.hidden &&
+          key == other.key &&
+          qrPayload == other.qrPayload;
+}
+
+class ScanResult {
+  /// Strongest first.
+  final List<WlanNetwork> networks;
+  final List<ChannelPlan> plans;
+  final BigInt durationMs;
+
+  const ScanResult({
+    required this.networks,
+    required this.plans,
+    required this.durationMs,
+  });
+
+  @override
+  int get hashCode => networks.hashCode ^ plans.hashCode ^ durationMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ScanResult &&
+          runtimeType == other.runtimeType &&
+          networks == other.networks &&
+          plans == other.plans &&
+          durationMs == other.durationMs;
+}
+
 class ScanSummary {
   /// Interface the sweep ran on (name of the first active network).
   final String interface_;
@@ -420,4 +562,217 @@ class ScanSummary {
           scanned == other.scanned &&
           found == other.found &&
           durationMs == other.durationMs;
+}
+
+/// One reading of the signal of the current Wi-Fi connection.
+class SignalSample {
+  /// Unix time in milliseconds.
+  final BigInt atMs;
+
+  /// False when the adapter is not connected.
+  final bool connected;
+
+  /// Signal quality in percent (0–100).
+  final int signal;
+
+  /// Receive signal strength in dBm, e.g. -57.
+  final int rssi;
+
+  /// Link rates in kbit/s.
+  final int rxRateKbps;
+  final int txRateKbps;
+
+  const SignalSample({
+    required this.atMs,
+    required this.connected,
+    required this.signal,
+    required this.rssi,
+    required this.rxRateKbps,
+    required this.txRateKbps,
+  });
+
+  @override
+  int get hashCode =>
+      atMs.hashCode ^
+      connected.hashCode ^
+      signal.hashCode ^
+      rssi.hashCode ^
+      rxRateKbps.hashCode ^
+      txRateKbps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SignalSample &&
+          runtimeType == other.runtimeType &&
+          atMs == other.atMs &&
+          connected == other.connected &&
+          signal == other.signal &&
+          rssi == other.rssi &&
+          rxRateKbps == other.rxRateKbps &&
+          txRateKbps == other.txRateKbps;
+}
+
+/// The network the Wi-Fi adapter is connected to.
+class WifiConnection {
+  /// Description of the adapter, e.g. "Intel(R) Wi-Fi 6 AX201 160MHz".
+  final String interfaceName;
+  final String ssid;
+  final String bssid;
+
+  /// Signal quality in percent (0–100).
+  final int signal;
+
+  /// Receive signal strength in dBm.
+  final int rssi;
+  final int channel;
+  final int frequencyKhz;
+
+  /// "2.4G", "5G" or "6G".
+  final String band;
+
+  /// "a", "b", "g", "n", "ac", "ax" or "be".
+  final String phy;
+  final int rxRateKbps;
+  final int txRateKbps;
+
+  /// E.g. "WPA2-Personal".
+  final String auth;
+
+  /// E.g. "AES".
+  final String cipher;
+
+  /// Name of the saved profile the connection used; empty otherwise.
+  final String profile;
+
+  const WifiConnection({
+    required this.interfaceName,
+    required this.ssid,
+    required this.bssid,
+    required this.signal,
+    required this.rssi,
+    required this.channel,
+    required this.frequencyKhz,
+    required this.band,
+    required this.phy,
+    required this.rxRateKbps,
+    required this.txRateKbps,
+    required this.auth,
+    required this.cipher,
+    required this.profile,
+  });
+
+  @override
+  int get hashCode =>
+      interfaceName.hashCode ^
+      ssid.hashCode ^
+      bssid.hashCode ^
+      signal.hashCode ^
+      rssi.hashCode ^
+      channel.hashCode ^
+      frequencyKhz.hashCode ^
+      band.hashCode ^
+      phy.hashCode ^
+      rxRateKbps.hashCode ^
+      txRateKbps.hashCode ^
+      auth.hashCode ^
+      cipher.hashCode ^
+      profile.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WifiConnection &&
+          runtimeType == other.runtimeType &&
+          interfaceName == other.interfaceName &&
+          ssid == other.ssid &&
+          bssid == other.bssid &&
+          signal == other.signal &&
+          rssi == other.rssi &&
+          channel == other.channel &&
+          frequencyKhz == other.frequencyKhz &&
+          band == other.band &&
+          phy == other.phy &&
+          rxRateKbps == other.rxRateKbps &&
+          txRateKbps == other.txRateKbps &&
+          auth == other.auth &&
+          cipher == other.cipher &&
+          profile == other.profile;
+}
+
+/// One access point a scan saw.
+class WlanNetwork {
+  /// Empty for a hidden network.
+  final String ssid;
+  final String bssid;
+
+  /// Signal quality in percent (0–100).
+  final int signal;
+  final int rssi;
+  final int channel;
+  final int frequencyKhz;
+
+  /// "2.4G", "5G" or "6G".
+  final String band;
+
+  /// "a", "b", "g", "n", "ac", "ax" or "be".
+  final String phy;
+
+  /// E.g. "WPA2-Personal"; empty when the scan did not learn it.
+  final String auth;
+
+  /// E.g. "AES"; empty when the scan did not learn it.
+  final String cipher;
+  final bool secured;
+
+  /// A saved profile exists for this network.
+  final bool hasProfile;
+
+  const WlanNetwork({
+    required this.ssid,
+    required this.bssid,
+    required this.signal,
+    required this.rssi,
+    required this.channel,
+    required this.frequencyKhz,
+    required this.band,
+    required this.phy,
+    required this.auth,
+    required this.cipher,
+    required this.secured,
+    required this.hasProfile,
+  });
+
+  @override
+  int get hashCode =>
+      ssid.hashCode ^
+      bssid.hashCode ^
+      signal.hashCode ^
+      rssi.hashCode ^
+      channel.hashCode ^
+      frequencyKhz.hashCode ^
+      band.hashCode ^
+      phy.hashCode ^
+      auth.hashCode ^
+      cipher.hashCode ^
+      secured.hashCode ^
+      hasProfile.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WlanNetwork &&
+          runtimeType == other.runtimeType &&
+          ssid == other.ssid &&
+          bssid == other.bssid &&
+          signal == other.signal &&
+          rssi == other.rssi &&
+          channel == other.channel &&
+          frequencyKhz == other.frequencyKhz &&
+          band == other.band &&
+          phy == other.phy &&
+          auth == other.auth &&
+          cipher == other.cipher &&
+          secured == other.secured &&
+          hasProfile == other.hasProfile;
 }
