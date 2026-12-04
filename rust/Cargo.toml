@@ -9,13 +9,22 @@ description = "Rust native core for WiFi 助手"
 name = "wifi_core"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
+# `#[frb(ignore)]` expands to a `cfg(frb_expand)` that only the codegen sets.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
 [dependencies]
 # The Rust crate, the Dart package and the codegen binary must all be the same
 # version; see scripts/build_rust_backend.sh and .github/workflows/build.yml.
 flutter_rust_bridge = "=2.13.0"
+futures-util = "0.3.34"
+mdns-sd = "0.22.1"
+quick-xml = { version = "0.42.0", features = ["serialize"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+socket2 = "0.6.5"
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "macros", "time", "net", "io-util", "fs"] }
+tokio-util = "0.7.20"
 
 [profile.release]
 opt-level = "s"

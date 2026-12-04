@@ -2,7 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 /// Stand-in for a page that a later milestone implements.
 class PlaceholderPage extends StatelessWidget {
-  const PlaceholderPage({super.key, required this.title, required this.subtitle});
+  const PlaceholderPage({
+    super.key,
+    required this.title,
+    required this.subtitle,
+  });
 
   final String title;
   final String subtitle;

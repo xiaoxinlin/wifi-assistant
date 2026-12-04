@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/devices_controller.dart';
 import '../../core/runtime.dart';
 import 'devices_page.dart';
 import 'placeholder_page.dart';
+import 'settings_page.dart';
 
 class _Destination {
   const _Destination({required this.icon, required this.label});
@@ -22,6 +26,9 @@ const _destinations = [
 ///
 /// The pages live in an [IndexedStack] so each keeps its state (and its live
 /// streams) while another tab is shown. Widths of 840+ get a side rail.
+///
+/// The shell owns the [DevicesController]: the first sweep starts by itself
+/// as soon as the Rust core is up.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.runtime});
 
@@ -32,17 +39,56 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
+  final _devices = DevicesController();
+  bool _started = false;
   int _index = 0;
 
   void _select(int index) => setState(() => _index = index);
 
   @override
+  void initState() {
+    super.initState();
+    widget.runtime.addListener(_onRuntime);
+    _onRuntime();
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    oldWidget.runtime.removeListener(_onRuntime);
+    widget.runtime.addListener(_onRuntime);
+    _onRuntime();
+  }
+
+  void _onRuntime() {
+    if (!widget.runtime.isReady || _started) return;
+    _started = true;
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    try {
+      await _devices.load();
+    } catch (_) {
+      // The first sweep reports why the network is unusable.
+    }
+    if (mounted) await _devices.scan();
+  }
+
+  @override
+  void dispose() {
+    widget.runtime.removeListener(_onRuntime);
+    _devices.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pages = [
-      DevicesPage(runtime: widget.runtime),
+      DevicesPage(runtime: widget.runtime, devices: _devices),
       const PlaceholderPage(title: '网络', subtitle: '当前 WiFi 详情、信道分析、已保存网络'),
       const PlaceholderPage(title: '工具', subtitle: 'Ping、路由追踪、端口扫描、DNS、测速、诊断'),
-      const PlaceholderPage(title: '设置', subtitle: '巡检、提醒、数据与关于'),
+      SettingsPage(runtime: widget.runtime),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../src/rust/api.dart';
+import '../src/rust/api/model.dart';
 import '../src/rust/frb_generated.dart';
 
 enum BootstrapState { loading, ready, failed }

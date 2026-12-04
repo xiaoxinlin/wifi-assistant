@@ -3,12 +3,13 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import 'api/model.dart';
 import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Version of the Rust core, shown in the About box and used by the bootstrap
-/// self-check to prove the FFI link works.
+/// Core version, shown in the About box and used by the bootstrap self-check
+/// to prove the FFI link works.
 Future<String> version() => RustLib.instance.api.crateApiVersion();
 
 /// Reports which native capabilities exist on the current platform.
@@ -18,55 +19,6 @@ Future<PlatformCaps> platformCaps() =>
 /// Initializes the core. Must run once before any other call.
 ///
 /// `data_dir` is an app-private directory (provided by the Dart side through
-/// `path_provider`) where aliases, history and settings are persisted as JSON.
+/// `path_provider`) where device labels and settings are persisted as JSON.
 Future<void> coreInit({required String dataDir}) =>
     RustLib.instance.api.crateApiCoreInit(dataDir: dataDir);
-
-/// What the running platform lets the Rust core do by itself. The UI hides or
-/// re-routes features the platform cannot deliver.
-class PlatformCaps {
-  /// `std::env::consts::OS` of the running system ("windows", "android", ...).
-  final String os;
-
-  /// Rust drives the native Wi-Fi stack directly (WLAN API on Windows). On
-  /// Android the Kotlin platform layer supplies the same data instead.
-  final bool wifiNative;
-
-  /// The process may open its own ICMP sockets. Android forbids this for
-  /// untrusted apps, so it borrows the system `ping` binary instead.
-  final bool rawIcmp;
-
-  /// Saved network profiles and their keys can be read (Windows only; the
-  /// Android system never exposes keys to third-party apps).
-  final bool savedProfiles;
-
-  /// A system tray icon can be hosted (Windows only).
-  final bool tray;
-
-  const PlatformCaps({
-    required this.os,
-    required this.wifiNative,
-    required this.rawIcmp,
-    required this.savedProfiles,
-    required this.tray,
-  });
-
-  @override
-  int get hashCode =>
-      os.hashCode ^
-      wifiNative.hashCode ^
-      rawIcmp.hashCode ^
-      savedProfiles.hashCode ^
-      tray.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is PlatformCaps &&
-          runtimeType == other.runtimeType &&
-          os == other.os &&
-          wifiNative == other.wifiNative &&
-          rawIcmp == other.rawIcmp &&
-          savedProfiles == other.savedProfiles &&
-          tray == other.tray;
-}

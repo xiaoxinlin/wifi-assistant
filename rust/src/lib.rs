@@ -8,17 +8,14 @@
 //
 // Layering:
 //   api      - flutter_rust_bridge surface (the only module Dart talks to)
-//   lan      - interfaces, host discovery, neighbor table, OUI, hostnames
-//   wifi_win - native WLAN API (Windows only)
-//   diag     - ping / traceroute / port scan
-//   dns      - DNS query tool
-//   speed    - throughput / latency / jitter test
-//   monitor  - periodic LAN sweeps and device alerts
-//   share    - LAN file/text transfer server
-//   store    - persisted aliases, groups, history and settings
-//   tray_win - system tray icon and balloon notifications (Windows only)
+//   lan      - device discovery: sweep, neighbour cache, OUI, hostnames,
+//              port fingerprints, SSDP/mDNS, type inference
+//   sys      - native hooks per platform (IP Helper API on Windows)
+//   store    - persisted aliases, groups, last-seen times, settings
 
 pub mod api;
+pub mod lan;
 pub mod store;
+pub mod sys;
 
 mod frb_generated;

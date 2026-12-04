@@ -4,6 +4,9 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api.dart';
+import 'api/lan.dart';
+import 'api/model.dart';
+import 'api/store.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -67,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1408665081;
+  int get rustContentHash => -856716689;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -81,7 +84,28 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 abstract class RustLibApi extends BaseApi {
   Future<void> crateApiCoreInit({required String dataDir});
 
+  Future<DeviceMeta> crateApiModelDeviceMetaDefault();
+
+  Future<DeviceType> crateApiModelDeviceTypeDefault();
+
+  Future<KnownDevice> crateApiModelKnownDeviceDefault();
+
+  Future<void> crateApiLanLanCancel();
+
+  Future<List<NetInterface>> crateApiLanLanInterfaces();
+
+  Stream<LanEvent> crateApiLanLanScan();
+
   Future<PlatformCaps> crateApiPlatformCaps();
+
+  Future<void> crateApiStoreStoreForgetDevice({required String id});
+
+  Future<List<KnownDevice>> crateApiStoreStoreKnownDevices();
+
+  Future<void> crateApiStoreStoreSetDeviceMeta({
+    required String id,
+    required DeviceMeta meta,
+  });
 
   Future<String> crateApiVersion();
 }
@@ -123,7 +147,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "core_init", argNames: ["dataDir"]);
 
   @override
-  Future<PlatformCaps> crateApiPlatformCaps() {
+  Future<DeviceMeta> crateApiModelDeviceMetaDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -132,6 +156,173 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             generalizedFrbRustBinding,
             serializer,
             funcId: 2,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_device_meta,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiModelDeviceMetaDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiModelDeviceMetaDefaultConstMeta =>
+      const TaskConstMeta(debugName: "device_meta_default", argNames: []);
+
+  @override
+  Future<DeviceType> crateApiModelDeviceTypeDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_device_type,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiModelDeviceTypeDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiModelDeviceTypeDefaultConstMeta =>
+      const TaskConstMeta(debugName: "device_type_default", argNames: []);
+
+  @override
+  Future<KnownDevice> crateApiModelKnownDeviceDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 4,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_known_device,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiModelKnownDeviceDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiModelKnownDeviceDefaultConstMeta =>
+      const TaskConstMeta(debugName: "known_device_default", argNames: []);
+
+  @override
+  Future<void> crateApiLanLanCancel() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 5,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiLanLanCancelConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLanLanCancelConstMeta =>
+      const TaskConstMeta(debugName: "lan_cancel", argNames: []);
+
+  @override
+  Future<List<NetInterface>> crateApiLanLanInterfaces() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_net_interface,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiLanLanInterfacesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLanLanInterfacesConstMeta =>
+      const TaskConstMeta(debugName: "lan_interfaces", argNames: []);
+
+  @override
+  Stream<LanEvent> crateApiLanLanScan() {
+    final sink = RustStreamSink<LanEvent>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_StreamSink_lan_event_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 7,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiLanLanScanConstMeta,
+          argValues: [sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiLanLanScanConstMeta =>
+      const TaskConstMeta(debugName: "lan_scan", argNames: ["sink"]);
+
+  @override
+  Future<PlatformCaps> crateApiPlatformCaps() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
             port: port_,
           );
         },
@@ -150,6 +341,96 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "platform_caps", argNames: []);
 
   @override
+  Future<void> crateApiStoreStoreForgetDevice({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStoreStoreForgetDeviceConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStoreStoreForgetDeviceConstMeta =>
+      const TaskConstMeta(debugName: "store_forget_device", argNames: ["id"]);
+
+  @override
+  Future<List<KnownDevice>> crateApiStoreStoreKnownDevices() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_known_device,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiStoreStoreKnownDevicesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStoreStoreKnownDevicesConstMeta =>
+      const TaskConstMeta(debugName: "store_known_devices", argNames: []);
+
+  @override
+  Future<void> crateApiStoreStoreSetDeviceMeta({
+    required String id,
+    required DeviceMeta meta,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_box_autoadd_device_meta(meta, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStoreStoreSetDeviceMetaConstMeta,
+        argValues: [id, meta],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStoreStoreSetDeviceMetaConstMeta =>
+      const TaskConstMeta(
+        debugName: "store_set_device_meta",
+        argNames: ["id", "meta"],
+      );
+
+  @override
   Future<String> crateApiVersion() {
     return handler.executeNormal(
       NormalTask(
@@ -158,7 +439,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 12,
             port: port_,
           );
         },
@@ -177,6 +458,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "version", argNames: []);
 
   @protected
+  AnyhowException dco_decode_AnyhowException(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AnyhowException(raw as String);
+  }
+
+  @protected
+  RustStreamSink<LanEvent> dco_decode_StreamSink_lan_event_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
@@ -189,9 +482,190 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DeviceMeta dco_decode_box_autoadd_device_meta(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_device_meta(raw);
+  }
+
+  @protected
+  LanDevice dco_decode_box_autoadd_lan_device(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_lan_device(raw);
+  }
+
+  @protected
+  ScanSummary dco_decode_box_autoadd_scan_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_scan_summary(raw);
+  }
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  DeviceMeta dco_decode_device_meta(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return DeviceMeta(
+      alias: dco_decode_String(arr[0]),
+      icon: dco_decode_String(arr[1]),
+      group: dco_decode_String(arr[2]),
+      known: dco_decode_bool(arr[3]),
+      note: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  DeviceType dco_decode_device_type(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DeviceType.values[raw as int];
+  }
+
+  @protected
+  int dco_decode_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  KnownDevice dco_decode_known_device(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return KnownDevice(
+      id: dco_decode_String(arr[0]),
+      meta: dco_decode_device_meta(arr[1]),
+      ipv4: dco_decode_String(arr[2]),
+      mac: dco_decode_opt_String(arr[3]),
+      hostname: dco_decode_opt_String(arr[4]),
+      vendor: dco_decode_opt_String(arr[5]),
+      deviceType: dco_decode_String(arr[6]),
+      firstSeenMs: dco_decode_u_64(arr[7]),
+      lastSeenMs: dco_decode_u_64(arr[8]),
+    );
+  }
+
+  @protected
+  LanDevice dco_decode_lan_device(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    return LanDevice(
+      id: dco_decode_String(arr[0]),
+      ipv4: dco_decode_String(arr[1]),
+      mac: dco_decode_opt_String(arr[2]),
+      macRandomized: dco_decode_bool(arr[3]),
+      vendor: dco_decode_opt_String(arr[4]),
+      hostname: dco_decode_opt_String(arr[5]),
+      model: dco_decode_opt_String(arr[6]),
+      deviceType: dco_decode_device_type(arr[7]),
+      services: dco_decode_list_String(arr[8]),
+      openPorts: dco_decode_list_prim_u_16_strict(arr[9]),
+      rttMs: dco_decode_opt_box_autoadd_u_32(arr[10]),
+      isSelf: dco_decode_bool(arr[11]),
+      isGateway: dco_decode_bool(arr[12]),
+      via: dco_decode_String(arr[13]),
+      seenAtMs: dco_decode_u_64(arr[14]),
+    );
+  }
+
+  @protected
+  LanEvent dco_decode_lan_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return LanEvent(
+      kind: dco_decode_lan_event_kind(arr[0]),
+      total: dco_decode_u_32(arr[1]),
+      done: dco_decode_u_32(arr[2]),
+      device: dco_decode_opt_box_autoadd_lan_device(arr[3]),
+      summary: dco_decode_opt_box_autoadd_scan_summary(arr[4]),
+      message: dco_decode_opt_String(arr[5]),
+    );
+  }
+
+  @protected
+  LanEventKind dco_decode_lan_event_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return LanEventKind.values[raw as int];
+  }
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<KnownDevice> dco_decode_list_known_device(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_known_device).toList();
+  }
+
+  @protected
+  List<NetInterface> dco_decode_list_net_interface(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_net_interface).toList();
+  }
+
+  @protected
+  Uint16List dco_decode_list_prim_u_16_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Uint16List;
+  }
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  NetInterface dco_decode_net_interface(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return NetInterface(
+      name: dco_decode_String(arr[0]),
+      ipv4: dco_decode_String(arr[1]),
+      prefix: dco_decode_u_8(arr[2]),
+      gateway: dco_decode_opt_String(arr[3]),
+      isWifi: dco_decode_bool(arr[4]),
+      mac: dco_decode_String(arr[5]),
+    );
+  }
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  LanDevice? dco_decode_opt_box_autoadd_lan_device(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_lan_device(raw);
+  }
+
+  @protected
+  ScanSummary? dco_decode_opt_box_autoadd_scan_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_scan_summary(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
   }
 
   @protected
@@ -210,6 +684,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ScanSummary dco_decode_scan_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ScanSummary(
+      interface_: dco_decode_String(arr[0]),
+      subnet: dco_decode_String(arr[1]),
+      scanned: dco_decode_u_32(arr[2]),
+      found: dco_decode_u_32(arr[3]),
+      durationMs: dco_decode_u_64(arr[4]),
+    );
+  }
+
+  @protected
+  int dco_decode_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  int dco_decode_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
+  }
+
+  @protected
   int dco_decode_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -219,6 +726,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void dco_decode_unit(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return;
+  }
+
+  @protected
+  AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_String(deserializer);
+    return AnyhowException(inner);
+  }
+
+  @protected
+  RustStreamSink<LanEvent> sse_decode_StreamSink_lan_event_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
   }
 
   @protected
@@ -235,10 +757,266 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DeviceMeta sse_decode_box_autoadd_device_meta(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_device_meta(deserializer));
+  }
+
+  @protected
+  LanDevice sse_decode_box_autoadd_lan_device(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_lan_device(deserializer));
+  }
+
+  @protected
+  ScanSummary sse_decode_box_autoadd_scan_summary(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_scan_summary(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
+  DeviceMeta sse_decode_device_meta(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_alias = sse_decode_String(deserializer);
+    var var_icon = sse_decode_String(deserializer);
+    var var_group = sse_decode_String(deserializer);
+    var var_known = sse_decode_bool(deserializer);
+    var var_note = sse_decode_String(deserializer);
+    return DeviceMeta(
+      alias: var_alias,
+      icon: var_icon,
+      group: var_group,
+      known: var_known,
+      note: var_note,
+    );
+  }
+
+  @protected
+  DeviceType sse_decode_device_type(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DeviceType.values[inner];
+  }
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  KnownDevice sse_decode_known_device(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_meta = sse_decode_device_meta(deserializer);
+    var var_ipv4 = sse_decode_String(deserializer);
+    var var_mac = sse_decode_opt_String(deserializer);
+    var var_hostname = sse_decode_opt_String(deserializer);
+    var var_vendor = sse_decode_opt_String(deserializer);
+    var var_deviceType = sse_decode_String(deserializer);
+    var var_firstSeenMs = sse_decode_u_64(deserializer);
+    var var_lastSeenMs = sse_decode_u_64(deserializer);
+    return KnownDevice(
+      id: var_id,
+      meta: var_meta,
+      ipv4: var_ipv4,
+      mac: var_mac,
+      hostname: var_hostname,
+      vendor: var_vendor,
+      deviceType: var_deviceType,
+      firstSeenMs: var_firstSeenMs,
+      lastSeenMs: var_lastSeenMs,
+    );
+  }
+
+  @protected
+  LanDevice sse_decode_lan_device(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_ipv4 = sse_decode_String(deserializer);
+    var var_mac = sse_decode_opt_String(deserializer);
+    var var_macRandomized = sse_decode_bool(deserializer);
+    var var_vendor = sse_decode_opt_String(deserializer);
+    var var_hostname = sse_decode_opt_String(deserializer);
+    var var_model = sse_decode_opt_String(deserializer);
+    var var_deviceType = sse_decode_device_type(deserializer);
+    var var_services = sse_decode_list_String(deserializer);
+    var var_openPorts = sse_decode_list_prim_u_16_strict(deserializer);
+    var var_rttMs = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_isSelf = sse_decode_bool(deserializer);
+    var var_isGateway = sse_decode_bool(deserializer);
+    var var_via = sse_decode_String(deserializer);
+    var var_seenAtMs = sse_decode_u_64(deserializer);
+    return LanDevice(
+      id: var_id,
+      ipv4: var_ipv4,
+      mac: var_mac,
+      macRandomized: var_macRandomized,
+      vendor: var_vendor,
+      hostname: var_hostname,
+      model: var_model,
+      deviceType: var_deviceType,
+      services: var_services,
+      openPorts: var_openPorts,
+      rttMs: var_rttMs,
+      isSelf: var_isSelf,
+      isGateway: var_isGateway,
+      via: var_via,
+      seenAtMs: var_seenAtMs,
+    );
+  }
+
+  @protected
+  LanEvent sse_decode_lan_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_lan_event_kind(deserializer);
+    var var_total = sse_decode_u_32(deserializer);
+    var var_done = sse_decode_u_32(deserializer);
+    var var_device = sse_decode_opt_box_autoadd_lan_device(deserializer);
+    var var_summary = sse_decode_opt_box_autoadd_scan_summary(deserializer);
+    var var_message = sse_decode_opt_String(deserializer);
+    return LanEvent(
+      kind: var_kind,
+      total: var_total,
+      done: var_done,
+      device: var_device,
+      summary: var_summary,
+      message: var_message,
+    );
+  }
+
+  @protected
+  LanEventKind sse_decode_lan_event_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return LanEventKind.values[inner];
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<KnownDevice> sse_decode_list_known_device(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <KnownDevice>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_known_device(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<NetInterface> sse_decode_list_net_interface(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <NetInterface>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_net_interface(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  Uint16List sse_decode_list_prim_u_16_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint16List(len_);
+  }
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  NetInterface sse_decode_net_interface(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_ipv4 = sse_decode_String(deserializer);
+    var var_prefix = sse_decode_u_8(deserializer);
+    var var_gateway = sse_decode_opt_String(deserializer);
+    var var_isWifi = sse_decode_bool(deserializer);
+    var var_mac = sse_decode_String(deserializer);
+    return NetInterface(
+      name: var_name,
+      ipv4: var_ipv4,
+      prefix: var_prefix,
+      gateway: var_gateway,
+      isWifi: var_isWifi,
+      mac: var_mac,
+    );
+  }
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  LanDevice? sse_decode_opt_box_autoadd_lan_device(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_lan_device(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ScanSummary? sse_decode_opt_box_autoadd_scan_summary(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_scan_summary(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
   }
 
   @protected
@@ -259,6 +1037,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ScanSummary sse_decode_scan_summary(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_interface_ = sse_decode_String(deserializer);
+    var var_subnet = sse_decode_String(deserializer);
+    var var_scanned = sse_decode_u_32(deserializer);
+    var var_found = sse_decode_u_32(deserializer);
+    var var_durationMs = sse_decode_u_64(deserializer);
+    return ScanSummary(
+      interface_: var_interface_,
+      subnet: var_subnet,
+      scanned: var_scanned,
+      found: var_found,
+      durationMs: var_durationMs,
+    );
+  }
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint16();
+  }
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint32();
+  }
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
+  }
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8();
@@ -270,9 +1083,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
+  void sse_encode_AnyhowException(
+    AnyhowException self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
+    sse_encode_String(self.message, serializer);
+  }
+
+  @protected
+  void sse_encode_StreamSink_lan_event_Sse(
+    RustStreamSink<LanEvent> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_lan_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
   }
 
   @protected
@@ -288,6 +1121,155 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_device_meta(
+    DeviceMeta self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_device_meta(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_lan_device(
+    LanDevice self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_lan_device(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_scan_summary(
+    ScanSummary self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_scan_summary(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_device_meta(DeviceMeta self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.alias, serializer);
+    sse_encode_String(self.icon, serializer);
+    sse_encode_String(self.group, serializer);
+    sse_encode_bool(self.known, serializer);
+    sse_encode_String(self.note, serializer);
+  }
+
+  @protected
+  void sse_encode_device_type(DeviceType self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_known_device(KnownDevice self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_device_meta(self.meta, serializer);
+    sse_encode_String(self.ipv4, serializer);
+    sse_encode_opt_String(self.mac, serializer);
+    sse_encode_opt_String(self.hostname, serializer);
+    sse_encode_opt_String(self.vendor, serializer);
+    sse_encode_String(self.deviceType, serializer);
+    sse_encode_u_64(self.firstSeenMs, serializer);
+    sse_encode_u_64(self.lastSeenMs, serializer);
+  }
+
+  @protected
+  void sse_encode_lan_device(LanDevice self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.ipv4, serializer);
+    sse_encode_opt_String(self.mac, serializer);
+    sse_encode_bool(self.macRandomized, serializer);
+    sse_encode_opt_String(self.vendor, serializer);
+    sse_encode_opt_String(self.hostname, serializer);
+    sse_encode_opt_String(self.model, serializer);
+    sse_encode_device_type(self.deviceType, serializer);
+    sse_encode_list_String(self.services, serializer);
+    sse_encode_list_prim_u_16_strict(self.openPorts, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.rttMs, serializer);
+    sse_encode_bool(self.isSelf, serializer);
+    sse_encode_bool(self.isGateway, serializer);
+    sse_encode_String(self.via, serializer);
+    sse_encode_u_64(self.seenAtMs, serializer);
+  }
+
+  @protected
+  void sse_encode_lan_event(LanEvent self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_lan_event_kind(self.kind, serializer);
+    sse_encode_u_32(self.total, serializer);
+    sse_encode_u_32(self.done, serializer);
+    sse_encode_opt_box_autoadd_lan_device(self.device, serializer);
+    sse_encode_opt_box_autoadd_scan_summary(self.summary, serializer);
+    sse_encode_opt_String(self.message, serializer);
+  }
+
+  @protected
+  void sse_encode_lan_event_kind(LanEventKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_known_device(
+    List<KnownDevice> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_known_device(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_net_interface(
+    List<NetInterface> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_net_interface(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_prim_u_16_strict(
+    Uint16List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint16List(self);
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -295,6 +1277,63 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_net_interface(NetInterface self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.ipv4, serializer);
+    sse_encode_u_8(self.prefix, serializer);
+    sse_encode_opt_String(self.gateway, serializer);
+    sse_encode_bool(self.isWifi, serializer);
+    sse_encode_String(self.mac, serializer);
+  }
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_lan_device(
+    LanDevice? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_lan_device(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_scan_summary(
+    ScanSummary? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_scan_summary(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_32(self, serializer);
+    }
   }
 
   @protected
@@ -308,6 +1347,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_scan_summary(ScanSummary self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.interface_, serializer);
+    sse_encode_String(self.subnet, serializer);
+    sse_encode_u_32(self.scanned, serializer);
+    sse_encode_u_32(self.found, serializer);
+    sse_encode_u_64(self.durationMs, serializer);
+  }
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint16(self);
+  }
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint32(self);
+  }
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
   void sse_encode_u_8(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self);
@@ -316,11 +1383,5 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_unit(void self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-  }
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
   }
 }

@@ -239,14 +239,7 @@ mod probe {
         if rc != 0 {
             return Err(rc as u32);
         }
-        match WSASocketW(
-            AF_INET.0 as i32,
-            SOCK_RAW.0,
-            IPPROTO_ICMP.0,
-            None,
-            0,
-            0,
-        ) {
+        match WSASocketW(AF_INET.0 as i32, SOCK_RAW.0, IPPROTO_ICMP.0, None, 0, 0) {
             Ok(s) => Ok(s.0),
             Err(e) => Err(e.code().0 as u32),
         }

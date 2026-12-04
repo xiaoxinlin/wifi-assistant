@@ -4,6 +4,9 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api.dart';
+import 'api/lan.dart';
+import 'api/model.dart';
+import 'api/store.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -22,16 +25,94 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   });
 
   @protected
+  AnyhowException dco_decode_AnyhowException(dynamic raw);
+
+  @protected
+  RustStreamSink<LanEvent> dco_decode_StreamSink_lan_event_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  DeviceMeta dco_decode_box_autoadd_device_meta(dynamic raw);
+
+  @protected
+  LanDevice dco_decode_box_autoadd_lan_device(dynamic raw);
+
+  @protected
+  ScanSummary dco_decode_box_autoadd_scan_summary(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  DeviceMeta dco_decode_device_meta(dynamic raw);
+
+  @protected
+  DeviceType dco_decode_device_type(dynamic raw);
+
+  @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  KnownDevice dco_decode_known_device(dynamic raw);
+
+  @protected
+  LanDevice dco_decode_lan_device(dynamic raw);
+
+  @protected
+  LanEvent dco_decode_lan_event(dynamic raw);
+
+  @protected
+  LanEventKind dco_decode_lan_event_kind(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<KnownDevice> dco_decode_list_known_device(dynamic raw);
+
+  @protected
+  List<NetInterface> dco_decode_list_net_interface(dynamic raw);
+
+  @protected
+  Uint16List dco_decode_list_prim_u_16_strict(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  NetInterface dco_decode_net_interface(dynamic raw);
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  LanDevice? dco_decode_opt_box_autoadd_lan_device(dynamic raw);
+
+  @protected
+  ScanSummary? dco_decode_opt_box_autoadd_scan_summary(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
   PlatformCaps dco_decode_platform_caps(dynamic raw);
+
+  @protected
+  ScanSummary dco_decode_scan_summary(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
+
+  @protected
+  int dco_decode_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -40,16 +121,102 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<LanEvent> sse_decode_StreamSink_lan_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  DeviceMeta sse_decode_box_autoadd_device_meta(SseDeserializer deserializer);
+
+  @protected
+  LanDevice sse_decode_box_autoadd_lan_device(SseDeserializer deserializer);
+
+  @protected
+  ScanSummary sse_decode_box_autoadd_scan_summary(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  DeviceMeta sse_decode_device_meta(SseDeserializer deserializer);
+
+  @protected
+  DeviceType sse_decode_device_type(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  KnownDevice sse_decode_known_device(SseDeserializer deserializer);
+
+  @protected
+  LanDevice sse_decode_lan_device(SseDeserializer deserializer);
+
+  @protected
+  LanEvent sse_decode_lan_event(SseDeserializer deserializer);
+
+  @protected
+  LanEventKind sse_decode_lan_event_kind(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<KnownDevice> sse_decode_list_known_device(SseDeserializer deserializer);
+
+  @protected
+  List<NetInterface> sse_decode_list_net_interface(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Uint16List sse_decode_list_prim_u_16_strict(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  NetInterface sse_decode_net_interface(SseDeserializer deserializer);
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  LanDevice? sse_decode_opt_box_autoadd_lan_device(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ScanSummary? sse_decode_opt_box_autoadd_scan_summary(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
   PlatformCaps sse_decode_platform_caps(SseDeserializer deserializer);
+
+  @protected
+  ScanSummary sse_decode_scan_summary(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -58,7 +225,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
+  void sse_encode_AnyhowException(
+    AnyhowException self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_lan_event_Sse(
+    RustStreamSink<LanEvent> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -67,22 +243,115 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_device_meta(
+    DeviceMeta self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_lan_device(
+    LanDevice self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_scan_summary(
+    ScanSummary self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_device_meta(DeviceMeta self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_device_type(DeviceType self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_known_device(KnownDevice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lan_device(LanDevice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lan_event(LanEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lan_event_kind(LanEventKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_known_device(
+    List<KnownDevice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_net_interface(
+    List<NetInterface> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_u_16_strict(
+    Uint16List self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_net_interface(NetInterface self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_lan_device(
+    LanDevice? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_scan_summary(
+    ScanSummary? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_platform_caps(PlatformCaps self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_scan_summary(ScanSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
 }
 
 // Section: wire_class

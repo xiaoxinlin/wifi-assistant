@@ -5,26 +5,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wifi_assistant/core/runtime.dart';
-import 'package:wifi_assistant/src/rust/api.dart';
+import 'package:wifi_assistant/src/rust/api/model.dart';
 import 'package:wifi_assistant/src/rust/frb_generated.dart';
 import 'package:wifi_assistant/ui/app.dart';
 
-class FakeApi extends RustLibApi {
-  @override
-  Future<String> crateApiVersion() async => 'wifi_core 0.0.0-test';
-
-  @override
-  Future<void> crateApiCoreInit({required String dataDir}) async {}
-
-  @override
-  Future<PlatformCaps> crateApiPlatformCaps() async => const PlatformCaps(
-    os: 'android',
-    wifiNative: false,
-    rawIcmp: false,
-    savedProfiles: false,
-    tray: false,
-  );
-}
+import 'support/fake_api.dart';
 
 Future<AppRuntime> bootRuntime() async {
   final runtime = AppRuntime(dataDirProvider: () async => Directory.systemTemp);
@@ -37,35 +22,59 @@ void main() {
   // test starts from a fresh mock.
   setUp(RustLib.dispose);
 
-  testWidgets('shows the Rust version and platform facts once ready', (
+  testWidgets('shows the devices of the first sweep once ready', (
     tester,
   ) async {
-    RustLib.initMock(api: FakeApi());
+    final fake = FakeApi();
+    fake.interfaces = const [
+      NetInterface(
+        name: 'WLAN',
+        ipv4: '192.168.1.8',
+        prefix: 24,
+        gateway: '192.168.1.1',
+        isWifi: true,
+        mac: 'AA:BB:CC:DD:EE:FF',
+      ),
+    ];
+    fake.nextScan = [
+      started(254),
+      found(lanDevice('192.168.1.1', gateway: true, vendor: 'TP-LINK')),
+      found(lanDevice('192.168.1.8', self: true, hostname: 'MYPC')),
+      finished(2),
+    ];
+    RustLib.initMock(api: fake);
     final runtime = await bootRuntime();
     expect(runtime.state, BootstrapState.ready);
 
     await tester.pumpWidget(WifiAssistantApp(runtime: runtime));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     // "设备" is both the page title and the selected tab label.
     expect(find.text('设备'), findsNWidgets(2));
-    expect(find.text('wifi_core 0.0.0-test'), findsOneWidget);
-    expect(find.text('android'), findsOneWidget);
-    expect(find.text('借用系统 ping'), findsOneWidget);
-    expect(find.text('不可用'), findsNWidgets(2));
+    expect(find.text('192.168.1.8/24'), findsOneWidget);
+    expect(find.text('网关 192.168.1.1 · AA:BB:CC:DD:EE:FF'), findsOneWidget);
+    expect(find.text('TP-LINK'), findsOneWidget);
+    expect(find.text('本机'), findsOneWidget);
+    expect(fake.calls, ['scan']);
   });
 
   testWidgets('switches tabs on tap', (tester) async {
-    RustLib.initMock(api: FakeApi());
+    final fake = FakeApi();
+    fake.nextScan = [finished(0)];
+    RustLib.initMock(api: fake);
     final runtime = await bootRuntime();
     await tester.pumpWidget(WifiAssistantApp(runtime: runtime));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('网络'));
     await tester.pumpAndSettle();
-
     expect(find.text('当前 WiFi 详情、信道分析、已保存网络'), findsOneWidget);
-    expect(find.text('wifi_core 0.0.0-test'), findsNothing);
+
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    expect(find.text('wifi_core 0.0.0-test'), findsOneWidget);
+    expect(find.text('借用系统 ping'), findsOneWidget);
+    expect(find.text('不可用'), findsNWidgets(2));
   });
 
   testWidgets('renders under a zh locale without crashing', (tester) async {
@@ -74,13 +83,15 @@ void main() {
     tester.view.platformDispatcher.localeTestValue = const Locale('zh');
     addTearDown(tester.view.platformDispatcher.clearLocaleTestValue);
 
-    RustLib.initMock(api: FakeApi());
+    final fake = FakeApi();
+    fake.nextScan = [finished(0)];
+    RustLib.initMock(api: fake);
     final runtime = await bootRuntime();
     await tester.pumpWidget(WifiAssistantApp(runtime: runtime));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('wifi_core 0.0.0-test'), findsOneWidget);
+    expect(find.text('没有发现其他设备'), findsOneWidget);
   });
 
   testWidgets('shows a retry button when the core fails to start', (
@@ -96,7 +107,7 @@ void main() {
     expect(runtime.state, BootstrapState.failed);
 
     await tester.pumpWidget(WifiAssistantApp(runtime: runtime));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('Rust 核心启动失败'), findsOneWidget);
     expect(find.text('重试'), findsOneWidget);
