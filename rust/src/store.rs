@@ -78,8 +78,7 @@ impl Store {
     }
 
     fn open_at(dir: &Path) -> Result<Self, String> {
-        fs::create_dir_all(dir)
-            .map_err(|e| format!("无法创建数据目录 {}: {e}", dir.display()))?;
+        fs::create_dir_all(dir).map_err(|e| format!("无法创建数据目录 {}: {e}", dir.display()))?;
         let path = dir.join(FILE_NAME);
         let data = match fs::read(&path) {
             Ok(bytes) => serde_json::from_slice(&bytes)
@@ -124,7 +123,8 @@ mod tests {
     use super::*;
 
     fn temp_dir(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("wifi_core_store_{tag}_{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("wifi_core_store_{tag}_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         dir
     }
