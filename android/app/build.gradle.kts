@@ -1,3 +1,6 @@
+import java.util.Base64
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -6,7 +9,9 @@ plugins {
 
 // 发布签名：CI 里从环境变量读取，本地从 keystore.properties 读取；都没有就退回
 // debug 签名，保证没有密钥的构建也能出包。
-val keystoreProperties = java.util.Properties().apply {
+// 注意：不能用 `java.util.Properties` 全限定名——Kotlin DSL 里 `java` 会被
+// 解析成 Java 插件扩展，必须像这样显式 import。
+val keystoreProperties = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
@@ -41,9 +46,9 @@ android {
         val ksB64 = ksEnv("KEYSTORE_B64")
         if (ksB64 != null) {
             // CI：把 base64 的 PKCS12 写到构建目录再引用
-            val ksFile = File(rootProject.layout.buildDirectory.asFile, "release-keystore.p12")
+            val ksFile = File(rootProject.buildDir, "release-keystore.p12")
             ksFile.parentFile.mkdirs()
-            ksFile.writeBytes(java.util.Base64.getDecoder().decode(ksB64))
+            ksFile.writeBytes(Base64.getDecoder().decode(ksB64))
             create("release") {
                 storeFile = ksFile
                 storePassword = ksEnv("KEYSTORE_PASSWORD")
