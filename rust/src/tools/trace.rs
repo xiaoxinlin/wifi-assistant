@@ -2,14 +2,18 @@
 //! node gives up on them. One probe is one `IcmpSendEcho` with a time to
 //! live, which a standard user may send, and its answer names the router.
 
+#[cfg(windows)]
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
 
+#[cfg(windows)]
 use futures_util::stream::{FuturesUnordered, StreamExt};
+#[cfg(windows)]
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
 use crate::api::model::TraceHop;
+#[cfg(windows)]
 use crate::sys;
 
 /// Probes per hop, as `tracert` sends.
@@ -20,6 +24,7 @@ pub const HOP_TIMEOUT_MS: u32 = 1500;
 
 /// Hops probed at the same time. A silent hop then costs one wait whatever
 /// its position, where `tracert` waits three times over for each of them.
+#[cfg(windows)]
 const WINDOW: usize = 4;
 
 /// One probe's answer.
@@ -68,12 +73,14 @@ pub fn hop_event(hop: u8, answers: &[Option<HopAnswer>], final_hop: bool) -> Tra
 
 /// The hops that answered before their turn, so the route is still shown
 /// in order.
+#[cfg(windows)]
 struct Ready {
     /// The lowest hop not shown yet.
     next: u8,
     answered: BTreeMap<u8, Vec<Option<HopAnswer>>>,
 }
 
+#[cfg(windows)]
 impl Ready {
     fn new() -> Self {
         Self {
@@ -106,6 +113,7 @@ impl Ready {
 }
 
 /// The probes of one hop, sent at the same time.
+#[cfg(windows)]
 async fn probe_hop(target: Ipv4Addr, hop: u8) -> Vec<Option<HopAnswer>> {
     let probes = (0..PROBES).map(|_| {
         tokio::task::spawn_blocking(move || sys::probe_blocking(target, HOP_TIMEOUT_MS, hop))
@@ -202,6 +210,7 @@ mod tests {
         assert!(hop_event(30, &[None, None, None], true).done);
     }
 
+    #[cfg(windows)]
     #[test]
     fn hops_answer_out_of_order_but_are_shown_in_order() {
         let mut shown = Vec::new();
