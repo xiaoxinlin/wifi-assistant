@@ -87,10 +87,16 @@ jobs:
           }
           before="$(digest)"
           flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
+          # The committed bindings are kept rustfmt- and dart-format clean
+          # (the repo runs cargo fmt / dart format over everything), so the
+          # fresh output must get the same treatment before comparing;
+          # otherwise the raw codegen style would always differ.
+          cargo fmt --manifest-path rust/Cargo.toml
+          dart format lib/src/rust > /dev/null
           after="$(digest)"
           printf 'bindings sha256: %s\n' "$after"
           if [ "$before" != "$after" ]; then
-            echo '::error::Generated bindings are stale: run flutter_rust_bridge_codegen generate and commit the output.' >&2
+            echo '::error::Generated bindings are stale: run flutter_rust_bridge_codegen generate (then cargo fmt and dart format) and commit the output.' >&2
             exit 1
           fi
 
