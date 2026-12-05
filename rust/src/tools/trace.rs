@@ -36,6 +36,9 @@ pub struct HopAnswer {
     pub final_reply: bool,
 }
 
+/// The destination's echo reply, or the router that reported dropping the
+/// probe; only Windows sends the low-TTL probe this converts.
+#[cfg(windows)]
 impl From<sys::Probe> for HopAnswer {
     fn from(probe: sys::Probe) -> Self {
         Self {
