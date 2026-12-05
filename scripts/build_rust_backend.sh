@@ -83,6 +83,15 @@ fi
 export PATH="$TOOLCHAIN_BIN:$PATH"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN_BIN/aarch64-linux-android${MIN_API}-clang"
 export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$TOOLCHAIN_BIN/armv7a-linux-androideabi${MIN_API}-clang"
+# C crates (ring) build through cc-rs, which guesses "<triple>-clang" — the
+# pre-r19 name. Modern NDKs only ship the API-prefixed wrappers, so name them
+# (and llvm-ar) explicitly.
+export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+export CC_armv7_linux_androideabi="$CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER"
+export CXX_aarch64_linux_android="${CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER}++"
+export CXX_armv7_linux_androideabi="${CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER}++"
+export AR_aarch64_linux_android="$TOOLCHAIN_BIN/llvm-ar"
+export AR_armv7_linux_androideabi="$TOOLCHAIN_BIN/llvm-ar"
 
 for abi in aarch64-linux-android armv7-linux-androideabi; do
   echo "== cargo build --release --target $abi"
