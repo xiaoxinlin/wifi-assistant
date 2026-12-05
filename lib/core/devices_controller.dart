@@ -221,6 +221,21 @@ class DevicesController extends ChangeNotifier {
     }
   }
 
+  /// Takes over what a sweep of the watch found, so the list follows the
+  /// watch between manual scans (the two scan alike). Left alone while a
+  /// manual scan is on: it is about to report its own result.
+  void adoptSweep(ScanSummary summary, List<LanDevice> devices) {
+    if (_scanning) return;
+    _summary = summary;
+    _finishedAt = DateTime.now();
+    _online
+      ..clear()
+      ..addAll({for (final d in devices) d.id: d});
+    _error = null;
+    notifyListeners();
+    unawaited(_reloadRecords(_run));
+  }
+
   /// Stores the labels of a device and shows them at once.
   Future<void> setMeta(String id, DeviceMeta meta) async {
     await storeSetDeviceMeta(id: id, meta: meta);

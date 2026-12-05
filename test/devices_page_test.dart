@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wifi_assistant/core/devices_controller.dart';
 import 'package:wifi_assistant/core/runtime.dart';
+import 'package:wifi_assistant/core/watch_controller.dart';
 import 'package:wifi_assistant/src/rust/api/model.dart';
 import 'package:wifi_assistant/src/rust/frb_generated.dart';
 import 'package:wifi_assistant/ui/pages/device_detail_page.dart';
@@ -90,12 +91,17 @@ void main() {
 
   Widget host(AppRuntime runtime, DevicesController controller) => MaterialApp(
     theme: ThemeData(useMaterial3: true),
-    home: DevicesPage(runtime: runtime, devices: controller),
+    home: DevicesPage(
+      runtime: runtime,
+      devices: controller,
+      watch: WatchController(),
+    ),
   );
 
   testWidgets('shows the network, the sweep result and every device', (
     tester,
   ) async {
+    tallWindow(tester);
     final (_, controller) = await scanned(tester);
     final runtime = await bootRuntime();
     await tester.pumpWidget(host(runtime, controller));

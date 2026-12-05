@@ -20,6 +20,7 @@ pub mod lan;
 pub mod store;
 pub mod sys;
 pub mod tools;
+pub mod tray;
 pub mod wifi;
 
 mod frb_generated;

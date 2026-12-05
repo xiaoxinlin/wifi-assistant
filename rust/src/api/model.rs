@@ -114,6 +114,73 @@ pub struct DeviceMeta {
     pub known: bool,
     /// Free-form note.
     pub note: String,
+    /// Presence changes of this device raise a notification. On by default,
+    /// so the flag is stored inverted: only devices the user muted have it
+    /// set.
+    pub muted: bool,
+}
+
+/// A device came online or went offline.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PresenceKind {
+    Online,
+    Offline,
+}
+
+/// One line of the presence history: a device was seen for the first time,
+/// came online, or went away.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PresenceEvent {
+    /// `AA:BB:...` or `ip:...`, as in [`LanDevice::id`].
+    pub id: String,
+    /// What was learned about the device at that moment; enough to show the
+    /// row without looking the device up.
+    pub name: String,
+    pub ipv4: String,
+    pub kind: PresenceKind,
+    /// `true` on the very first sighting, which is also reported as a new
+    /// device.
+    pub first_time: bool,
+    pub at_ms: u64,
+}
+
+/// Something changed while watching the LAN: a device arrived or left, or
+/// a sweep finished. Sent to the UI, which turns the arrivals it is told to
+/// into notifications.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WatchEvent {
+    pub change: Option<PresenceEvent>,
+    /// Sweeps completed so far, and the devices the last one found.
+    pub sweeps: u32,
+    pub online: u32,
+    /// What the sweep that caused this event came back with, so a device
+    /// list can follow the watch between manual scans. The two scan alike,
+    /// so the newest result is the better picture.
+    pub summary: ScanSummary,
+    pub devices: Vec<LanDevice>,
+    /// The settings say this change deserves a notification (as opposed to
+    /// only a line in the history).
+    pub notify: bool,
+}
+
+/// What the user asked for through the tray icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrayEvent {
+    /// Bring the window back.
+    ShowRequested,
+    /// End the app, even though closing the window would only hide it.
+    QuitRequested,
+}
+
+/// Settings of the background watch, as the UI reads and writes them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WatchSettings {
+    pub enabled: bool,
+    pub interval_secs: u64,
+    /// Notify when a device is seen for the first time.
+    pub notify_new: bool,
+    /// Notify when a known device comes online or goes offline.
+    pub notify_state: bool,
 }
 
 /// One active IPv4 network of this machine.

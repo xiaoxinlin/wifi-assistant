@@ -19,6 +19,22 @@ const Map<String, IconData> iconChoices = {
   'iot': Icons.lightbulb,
 };
 
+/// What the icon choices are called in the picker.
+const Map<String, String> iconLabels = {
+  'phone': '手机',
+  'tablet': '平板',
+  'laptop': '笔记本',
+  'desktop': '台式机',
+  'tv': '电视',
+  'router': '路由器',
+  'speaker': '音箱',
+  'printer': '打印机',
+  'camera': '摄像头',
+  'nas': '存储',
+  'console': '游戏机',
+  'iot': '智能设备',
+};
+
 /// The user's icon when one is set, else the icon of the inferred kind.
 IconData deviceIcon(DeviceType type, String iconKey) =>
     iconChoices[iconKey] ??

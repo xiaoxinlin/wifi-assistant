@@ -12,6 +12,8 @@ pub mod lan;
 pub mod model;
 pub mod store;
 pub mod tools;
+pub mod tray;
+pub mod watch;
 pub mod wifi;
 
 /// Core version, shown in the About box and used by the bootstrap self-check

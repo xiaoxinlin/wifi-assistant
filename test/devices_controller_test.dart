@@ -207,6 +207,7 @@ void main() {
             group: '家人',
             known: true,
             note: '',
+            muted: false,
           ),
         );
         final view = controller.viewOf(phone.id)!;
@@ -219,6 +220,72 @@ void main() {
         expect(fake.known, isEmpty);
       },
     );
+  });
+
+  group('adopting a watch sweep', () {
+    test('the list shows what the watch found', () async {
+      final phone = lanDevice('192.168.1.9', mac: 'AA:00:00:00:00:09');
+      final fake = FakeApi()
+        ..known = [knownDevice(phone.id, ip: phone.ipv4)]
+        ..nextScan = [finished(0)];
+      final (_, controller) = await loaded(fake);
+
+      expect(controller.viewOf(phone.id)!.online, isFalse);
+
+      controller.adoptSweep(summaryOf(1), [phone]);
+
+      final view = controller.viewOf(phone.id)!;
+      expect(view.online, isTrue);
+      expect(view.rttMs, isNull);
+      expect(controller.summary?.found, 1);
+      expect(controller.finishedAt, isNotNull);
+    });
+
+    test('a device the watch no longer sees is offline again', () async {
+      final phone = lanDevice('192.168.1.9', mac: 'AA:00:00:00:00:09');
+      final fake = FakeApi()
+        ..known = [knownDevice(phone.id, ip: phone.ipv4)]
+        ..nextScan = [started(254), found(phone), finished(1)];
+      final (_, controller) = await loaded(fake);
+      await controller.scan();
+      expect(controller.visible.single.online, isTrue);
+
+      controller.adoptSweep(summaryOf(0), []);
+
+      expect(controller.visible.single.online, isFalse);
+      expect(controller.summary?.found, 0);
+    });
+
+    test('a manual scan in progress keeps the stage', () async {
+      final fake = FakeApi()
+        ..nextScan = null
+        ..known = [];
+      final (_, controller) = await loaded(fake);
+
+      final scan = controller.scan();
+      expect(controller.isScanning, isTrue);
+      controller.adoptSweep(summaryOf(5), []);
+      expect(controller.isScanning, isTrue);
+      expect(controller.summary, isNull);
+
+      await controller.cancel();
+      await scan;
+    });
+
+    test('the labels of a device the watch met are reloaded', () async {
+      final phone = lanDevice('192.168.1.9', mac: 'AA:00:00:00:00:09');
+      final fake = FakeApi()..nextScan = [finished(0)];
+      final (_, controller) = await loaded(fake);
+      expect(controller.viewOf(phone.id), isNull);
+
+      // The sweep taught the store about the device behind the controller's
+      // back, the way the core does.
+      fake.known = [knownDevice(phone.id, ip: phone.ipv4, alias: '我的手机')];
+      controller.adoptSweep(summaryOf(1), [phone]);
+      await pumpEventQueue();
+
+      expect(controller.viewOf(phone.id)?.name, '我的手机');
+    });
   });
 
   group('DeviceView', () {
@@ -235,6 +302,7 @@ void main() {
           group: '',
           known: true,
           note: '',
+          muted: false,
         ),
         ipv4: '192.168.1.5',
         deviceType: 'phone',

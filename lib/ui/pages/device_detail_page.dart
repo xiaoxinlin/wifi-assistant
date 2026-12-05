@@ -4,15 +4,26 @@ import '../../core/devices_controller.dart';
 import '../../core/device_types.dart';
 import '../../core/device_view.dart';
 import '../../core/errors.dart';
+import '../../core/watch_controller.dart';
 import '../../src/rust/api/model.dart';
+import '../../src/rust/api/watch.dart';
 import '../device_style.dart';
+import '../watch_format.dart';
 
 /// Everything known about one device, plus the form that labels it.
 class DeviceDetailPage extends StatefulWidget {
-  const DeviceDetailPage({super.key, required this.devices, required this.id});
+  const DeviceDetailPage({
+    super.key,
+    required this.devices,
+    required this.id,
+    this.watch,
+  });
 
   final DevicesController devices;
   final String id;
+
+  /// The watch, when its history is to be shown and kept current.
+  final WatchController? watch;
 
   @override
   State<DeviceDetailPage> createState() => _DeviceDetailPageState();
@@ -23,6 +34,8 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
   late final TextEditingController _group;
   late final TextEditingController _note;
   late bool _known;
+  late bool _muted;
+  late String _icon;
   bool _saving = false;
 
   @override
@@ -33,6 +46,8 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
     _group = TextEditingController(text: meta?.group ?? '');
     _note = TextEditingController(text: meta?.note ?? '');
     _known = meta?.known ?? false;
+    _muted = meta?.muted ?? false;
+    _icon = meta?.icon ?? '';
   }
 
   @override
@@ -50,7 +65,9 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
     return _alias.text.trim() != (meta?.alias ?? '') ||
         _group.text.trim() != (meta?.group ?? '') ||
         _note.text.trim() != (meta?.note ?? '') ||
-        _known != (meta?.known ?? false);
+        _known != (meta?.known ?? false) ||
+        _muted != (meta?.muted ?? false) ||
+        _icon != (meta?.icon ?? '');
   }
 
   Future<void> _save() async {
@@ -62,10 +79,11 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
         widget.id,
         DeviceMeta(
           alias: _alias.text.trim(),
-          icon: view.meta.icon,
+          icon: _icon,
           group: _group.text.trim(),
           known: _known,
           note: _note.text.trim(),
+          muted: _muted,
         ),
       );
       if (mounted) _toast('已保存');
@@ -125,7 +143,7 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 children: [
-                  _Header(view),
+                  _Header(view, iconKey: _icon),
                   const SizedBox(height: 16),
                   _Section(
                     title: '身份',
@@ -137,7 +155,8 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
                       ('主机名', view.hostname ?? '未发现'),
                       if (view.model case final model?) ('型号', model),
                       ('类型', deviceTypeLabel(view.type)),
-                      if (view.online) ('发现方式', viaLabel(view.via)),
+                      if (view.online && view.via.isNotEmpty)
+                        ('发现方式', viaLabel(view.via)),
                       if (view.rttMs case final rtt?) ('响应时间', '$rtt ms'),
                     ],
                   ),
@@ -169,6 +188,9 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
                           ('最近出现', formatTime(last, withYear: true)),
                       ],
                     ),
+                  const SizedBox(height: 16),
+                  if (widget.watch case final watch?)
+                    _History(id: widget.id, watch: watch),
                 ],
               ),
             ),
@@ -194,6 +216,28 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
               ),
               onChanged: (_) => setState(() {}),
             ),
+            const SizedBox(height: 16),
+            const Text('图标'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: -6,
+              children: [
+                ChoiceChip(
+                  label: const Text('自动'),
+                  selected: _icon.isEmpty,
+                  onSelected: (_) => setState(() => _icon = ''),
+                ),
+                for (final MapEntry(key: key, value: icon)
+                    in iconChoices.entries)
+                  ChoiceChip(
+                    avatar: Icon(icon, size: 18),
+                    label: Text(iconLabels[key] ?? key),
+                    selected: _icon == key,
+                    onSelected: (_) => setState(() => _icon = key),
+                  ),
+              ],
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _group,
@@ -216,6 +260,13 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
               subtitle: const Text('标记后不再算作陌生设备'),
               value: _known,
               onChanged: (value) => setState(() => _known = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('不提醒这台设备'),
+              subtitle: const Text('它上线、离线都不通知'),
+              value: _muted,
+              onChanged: (value) => setState(() => _muted = value),
             ),
             Wrap(
               spacing: 8,
@@ -246,9 +297,12 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.view);
+  const _Header(this.view, {required this.iconKey});
 
   final DeviceView view;
+
+  /// The icon picked in the form, so the header follows it before saving.
+  final String iconKey;
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +322,7 @@ class _Header extends StatelessWidget {
               foregroundColor: view.online
                   ? scheme.onPrimaryContainer
                   : scheme.onSurfaceVariant,
-              child: Icon(deviceIcon(view.type, view.meta.icon), size: 28),
+              child: Icon(deviceIcon(view.type, iconKey), size: 28),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -294,12 +348,179 @@ class _Header extends StatelessWidget {
                 ],
               ),
             ),
+            if (view.isMuted)
+              const Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: Icon(Icons.notifications_off_outlined, size: 18),
+              ),
             Icon(
               view.online ? Icons.circle : Icons.circle_outlined,
               size: 12,
               color: view.online ? Colors.green : scheme.outline,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The comings and goings of one device, as the watch wrote them down.
+class _History extends StatefulWidget {
+  const _History({required this.id, required this.watch});
+
+  final String id;
+  final WatchController watch;
+
+  @override
+  State<_History> createState() => _HistoryState();
+}
+
+class _HistoryState extends State<_History> {
+  /// The lines to show at first; "显示更多" adds as many again.
+  static const _pageSize = 20;
+
+  List<PresenceEvent>? _events;
+  bool _failed = false;
+  int _shown = _pageSize;
+  DateTime? _seenSweepAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    widget.watch.addListener(_onWatch);
+  }
+
+  @override
+  void dispose() {
+    widget.watch.removeListener(_onWatch);
+    super.dispose();
+  }
+
+  /// Every sweep may have added a line.
+  void _onWatch() {
+    final at = widget.watch.lastSweepAt;
+    if (at == _seenSweepAt) return;
+    _seenSweepAt = at;
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final events = await presenceHistory(deviceId: widget.id, limit: 200);
+      if (!mounted) return;
+      setState(() {
+        _events = events;
+        _failed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final events = _events;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '出现记录',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: '刷新',
+                  icon: const Icon(Icons.refresh, size: 20),
+                  onPressed: _load,
+                ),
+              ],
+            ),
+          ),
+          if (_failed)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Text('读取记录失败'),
+            )
+          else if (events == null)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: LinearProgressIndicator(),
+            )
+          else if (events.isEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Text('还没有记录。开启后台巡检后，它的出现与离开会记在这里。'),
+            )
+          else ...[
+            for (final (day, lines) in groupByDay(
+              events.take(_shown).toList(),
+              now: DateTime.now(),
+            )) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+                child: Text(
+                  day,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+              for (final event in lines) _HistoryLine(event),
+            ],
+            if (events.length > _shown)
+              TextButton(
+                onPressed: () => setState(
+                  () => _shown = (_shown + _pageSize).clamp(0, events.length),
+                ),
+                child: Text('显示更多（还有 ${events.length - _shown} 条）'),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryLine extends StatelessWidget {
+  const _HistoryLine(this.event);
+
+  final PresenceEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final online = event.kind == PresenceKind.online;
+    final time = DateTime.fromMillisecondsSinceEpoch(event.atMs.toInt());
+    return ListTile(
+      dense: true,
+      visualDensity: VisualDensity.compact,
+      leading: Icon(
+        online ? Icons.login : Icons.logout,
+        size: 18,
+        color: online ? Colors.green : scheme.onSurfaceVariant,
+      ),
+      title: Text(
+        [presenceLabel(event.kind), if (event.firstTime) '首次发现'].join(' · '),
+      ),
+      subtitle: event.ipv4.isNotEmpty ? Text(event.ipv4) : null,
+      trailing: Text(
+        '${two(time.hour)}:${two(time.minute)}',
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: scheme.onSurfaceVariant,
         ),
       ),
     );

@@ -23,6 +23,7 @@ class DeviceView {
     group: '',
     known: false,
     note: '',
+    muted: false,
   );
 
   /// Stable identity: the MAC address, or `ip:<address>` when it is unknown.
@@ -49,6 +50,9 @@ class DeviceView {
 
   /// Marked by the user as trusted.
   bool get isKnown => meta.known;
+
+  /// Its comings and goings do not raise notifications.
+  bool get isMuted => meta.muted;
 
   /// Online, but neither this machine, the gateway, nor marked as trusted.
   bool get isStranger => online && !isKnown && !isSelf && !isGateway;
@@ -87,6 +91,7 @@ class DeviceView {
       device?.model,
       record?.hostname,
       device?.vendor,
+      record?.vendor,
     ]) {
       final name = candidate?.trim() ?? '';
       if (name.isNotEmpty) return name;

@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `from_key`, `key`, `label`
 
 /// How crowded one channel is.
@@ -88,12 +88,18 @@ class DeviceMeta {
   /// Free-form note.
   final String note;
 
+  /// Presence changes of this device raise a notification. On by default,
+  /// so the flag is stored inverted: only devices the user muted have it
+  /// set.
+  final bool muted;
+
   const DeviceMeta({
     required this.alias,
     required this.icon,
     required this.group,
     required this.known,
     required this.note,
+    required this.muted,
   });
 
   static Future<DeviceMeta> default_() =>
@@ -105,7 +111,8 @@ class DeviceMeta {
       icon.hashCode ^
       group.hashCode ^
       known.hashCode ^
-      note.hashCode;
+      note.hashCode ^
+      muted.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -116,7 +123,8 @@ class DeviceMeta {
           icon == other.icon &&
           group == other.group &&
           known == other.known &&
-          note == other.note;
+          note == other.note &&
+          muted == other.muted;
 }
 
 /// Coarse kind of a discovered device, inferred from services, open ports,
@@ -702,6 +710,57 @@ enum PortEventKind {
   done,
 }
 
+/// One line of the presence history: a device was seen for the first time,
+/// came online, or went away.
+class PresenceEvent {
+  /// `AA:BB:...` or `ip:...`, as in [`LanDevice::id`].
+  final String id;
+
+  /// What was learned about the device at that moment; enough to show the
+  /// row without looking the device up.
+  final String name;
+  final String ipv4;
+  final PresenceKind kind;
+
+  /// `true` on the very first sighting, which is also reported as a new
+  /// device.
+  final bool firstTime;
+  final BigInt atMs;
+
+  const PresenceEvent({
+    required this.id,
+    required this.name,
+    required this.ipv4,
+    required this.kind,
+    required this.firstTime,
+    required this.atMs,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      ipv4.hashCode ^
+      kind.hashCode ^
+      firstTime.hashCode ^
+      atMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PresenceEvent &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          ipv4 == other.ipv4 &&
+          kind == other.kind &&
+          firstTime == other.firstTime &&
+          atMs == other.atMs;
+}
+
+/// A device came online or went offline.
+enum PresenceKind { online, offline }
+
 /// A network the system remembers, with its key when it can be read.
 class SavedProfile {
   final String ssid;
@@ -1005,6 +1064,102 @@ class TraceHop {
           rttsMs == other.rttsMs &&
           reached == other.reached &&
           done == other.done;
+}
+
+/// What the user asked for through the tray icon.
+enum TrayEvent {
+  /// Bring the window back.
+  showRequested,
+
+  /// End the app, even though closing the window would only hide it.
+  quitRequested,
+}
+
+/// Something changed while watching the LAN: a device arrived or left, or
+/// a sweep finished. Sent to the UI, which turns the arrivals it is told to
+/// into notifications.
+class WatchEvent {
+  final PresenceEvent? change;
+
+  /// Sweeps completed so far, and the devices the last one found.
+  final int sweeps;
+  final int online;
+
+  /// What the sweep that caused this event came back with, so a device
+  /// list can follow the watch between manual scans. The two scan alike,
+  /// so the newest result is the better picture.
+  final ScanSummary summary;
+  final List<LanDevice> devices;
+
+  /// The settings say this change deserves a notification (as opposed to
+  /// only a line in the history).
+  final bool notify;
+
+  const WatchEvent({
+    this.change,
+    required this.sweeps,
+    required this.online,
+    required this.summary,
+    required this.devices,
+    required this.notify,
+  });
+
+  @override
+  int get hashCode =>
+      change.hashCode ^
+      sweeps.hashCode ^
+      online.hashCode ^
+      summary.hashCode ^
+      devices.hashCode ^
+      notify.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WatchEvent &&
+          runtimeType == other.runtimeType &&
+          change == other.change &&
+          sweeps == other.sweeps &&
+          online == other.online &&
+          summary == other.summary &&
+          devices == other.devices &&
+          notify == other.notify;
+}
+
+/// Settings of the background watch, as the UI reads and writes them.
+class WatchSettings {
+  final bool enabled;
+  final BigInt intervalSecs;
+
+  /// Notify when a device is seen for the first time.
+  final bool notifyNew;
+
+  /// Notify when a known device comes online or goes offline.
+  final bool notifyState;
+
+  const WatchSettings({
+    required this.enabled,
+    required this.intervalSecs,
+    required this.notifyNew,
+    required this.notifyState,
+  });
+
+  @override
+  int get hashCode =>
+      enabled.hashCode ^
+      intervalSecs.hashCode ^
+      notifyNew.hashCode ^
+      notifyState.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WatchSettings &&
+          runtimeType == other.runtimeType &&
+          enabled == other.enabled &&
+          intervalSecs == other.intervalSecs &&
+          notifyNew == other.notifyNew &&
+          notifyState == other.notifyState;
 }
 
 /// The network the Wi-Fi adapter is connected to.

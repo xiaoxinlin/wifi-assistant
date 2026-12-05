@@ -35,6 +35,7 @@ pub mod dns;
 mod mdns;
 mod oui;
 pub mod ports;
+pub mod presence;
 mod probe;
 mod resolver;
 pub mod ssdp;
@@ -250,14 +251,23 @@ async fn unless_cancelled<T>(
     }
 }
 
-/// Runs one sweep and reports through `sink`. Returns the summary, or an error
-/// when no usable network exists or the scan was cancelled through `token`.
+/// What one sweep came back with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sweep {
+    pub summary: ScanSummary,
+    /// Every device as identified: the same ones the sink saw last.
+    pub devices: Vec<LanDevice>,
+}
+
+/// Runs one sweep and reports through `sink`. Returns what was found, or an
+/// error when no usable network exists or the scan was cancelled through
+/// `token`.
 pub async fn scan(
     cfg: &ScanConfig,
     mut sink: impl FnMut(LanEvent),
     token: CancellationToken,
     store: Option<&Store>,
-) -> Result<ScanSummary, String> {
+) -> Result<Sweep, String> {
     let started = Instant::now();
     let nets = sys::local_nets()?;
     if nets.is_empty() {
@@ -410,7 +420,10 @@ pub async fn scan(
         summary: Some(summary.clone()),
         ..progress(LanEventKind::Finished, scanned, scanned)
     });
-    Ok(summary)
+    Ok(Sweep {
+        summary,
+        devices: finals,
+    })
 }
 
 /// A scan event without a device, summary or failure text.

@@ -33,6 +33,10 @@ class FakeApi extends RustLibApi {
   /// Tool streams that are still open, by call name.
   final heldTools = <String, StreamController<Object>>{};
 
+  /// Thrown by the next call of the stream called by key, instead of
+  /// starting it.
+  final toolErrors = <String, Object>{};
+
   /// What the last calls of the tools were asked to do, by call name.
   final toolArgs = <String, Map<String, Object?>>{};
 
@@ -46,6 +50,8 @@ class FakeApi extends RustLibApi {
     calls.add(name);
     if (args != null) toolArgs[name] = args;
     final script = toolScripts.remove(name);
+    final error = toolErrors.remove(name);
+    if (error != null) return Stream<T>.error(error);
     if (script == null) {
       final controller = StreamController<Object>();
       heldTools[name] = controller;
@@ -82,17 +88,23 @@ class FakeApi extends RustLibApi {
   Future<void> crateApiCoreInit({required String dataDir}) async {}
 
   @override
-  Future<PlatformCaps> crateApiPlatformCaps() async => const PlatformCaps(
+  Future<PlatformCaps> crateApiPlatformCaps() async => PlatformCaps(
     os: 'android',
     wifiNative: false,
     rawIcmp: false,
     savedProfiles: false,
-    tray: false,
+    tray: trayCap,
   );
 
   @override
-  Future<DeviceMeta> crateApiModelDeviceMetaDefault() async =>
-      const DeviceMeta(alias: '', icon: '', group: '', known: false, note: '');
+  Future<DeviceMeta> crateApiModelDeviceMetaDefault() async => const DeviceMeta(
+    alias: '',
+    icon: '',
+    group: '',
+    known: false,
+    note: '',
+    muted: false,
+  );
 
   @override
   Future<DeviceType> crateApiModelDeviceTypeDefault() async =>
@@ -107,6 +119,7 @@ class FakeApi extends RustLibApi {
       group: '',
       known: false,
       note: '',
+      muted: false,
     ),
     ipv4: '',
     deviceType: 'unknown',
@@ -198,8 +211,103 @@ class FakeApi extends RustLibApi {
   @override
   Stream<DiagnoseEvent> crateApiToolsToolsDiagnose() => _tool('tools-diagnose');
 
+  /// What the stored watch settings are.
+  WatchSettings watchSettingsValue = WatchSettings(
+    enabled: false,
+    intervalSecs: BigInt.from(60),
+    notifyNew: true,
+    notifyState: true,
+  );
+
+  /// Thrown instead of storing the watch settings.
+  Object? watchSaveError;
+
+  /// The presence history the core would return, newest first.
+  List<PresenceEvent> history = [];
+
+  /// Thrown by the tray instead of creating the icon.
+  Object? trayError;
+
+  /// Whether the platform reports a tray.
+  bool trayCap = false;
+
   @override
   Future<void> crateApiLanLanCancel() async => calls.add('cancel');
+
+  @override
+  Future<WatchSettings> crateApiWatchWatchSettings() async {
+    calls.add('watch-settings');
+    return watchSettingsValue;
+  }
+
+  @override
+  Future<void> crateApiWatchWatchSetSettings({
+    required WatchSettings settings,
+  }) async {
+    calls.add('watch-set-settings');
+    if (watchSaveError case final error?) throw error;
+    watchSettingsValue = settings;
+  }
+
+  @override
+  Future<List<PresenceEvent>> crateApiWatchPresenceHistory({
+    String? deviceId,
+    required int limit,
+  }) async {
+    calls.add('presence-history');
+    return [
+      for (final event in history)
+        if (deviceId == null || event.id == deviceId) event,
+    ].take(limit).toList();
+  }
+
+  @override
+  Stream<WatchEvent> crateApiWatchWatchStart() => _tool('watch-start');
+
+  @override
+  Future<void> crateApiWatchWatchStop() async => calls.add('watch-stop');
+
+  @override
+  Future<void> crateApiTrayTrayCreate() async {
+    calls.add('tray-create');
+    if (trayError case final error?) throw error;
+  }
+
+  @override
+  Future<void> crateApiTrayTrayRemove() async => calls.add('tray-remove');
+
+  @override
+  Future<void> crateApiTrayTraySetTooltip({required String tooltip}) async =>
+      calls.add('tray-set-tooltip');
+
+  @override
+  Future<void> crateApiTrayTrayNotify({
+    required String title,
+    required String body,
+    required bool warning,
+  }) async {
+    calls.add('tray-notify');
+    toolArgs['tray-notify'] = {
+      'title': title,
+      'body': body,
+      'warning': warning,
+    };
+  }
+
+  @override
+  Stream<TrayEvent> crateApiTrayTrayEvents() => _tool('tray-events');
+
+  @override
+  Future<void> crateApiTrayWindowHide() async => calls.add('window-hide');
+
+  @override
+  Future<void> crateApiTrayWindowShow() async => calls.add('window-show');
+
+  @override
+  Future<void> crateApiTrayWindowClose() async => calls.add('window-close');
+
+  @override
+  Future<bool> crateApiTrayWindowVisible() async => false;
 
   @override
   Future<List<NetInterface>> crateApiLanLanInterfaces() async => interfaces;
@@ -302,7 +410,14 @@ KnownDevice knownDevice(
   int lastSeenMs = 1000,
 }) => KnownDevice(
   id: id,
-  meta: DeviceMeta(alias: alias, icon: '', group: '', known: known, note: ''),
+  meta: DeviceMeta(
+    alias: alias,
+    icon: '',
+    group: '',
+    known: known,
+    note: '',
+    muted: false,
+  ),
   ipv4: ip,
   mac: mac,
   hostname: hostname,
@@ -406,6 +521,39 @@ ChannelPlan planOf(String band, Map<int, int> loads, int recommended) =>
       ],
       recommended: recommended,
     );
+
+/// One event of the watch stream: a sweep count and, optionally, a change.
+WatchEvent watchEventOf(
+  int sweeps, {
+  int online = 3,
+  PresenceEvent? change,
+  bool notify = false,
+  List<LanDevice> devices = const [],
+}) => WatchEvent(
+  change: change,
+  sweeps: sweeps,
+  online: online,
+  summary: summaryOf(online),
+  devices: devices,
+  notify: notify,
+);
+
+/// One line of the presence history.
+PresenceEvent presenceLine(
+  String id,
+  PresenceKind kind,
+  DateTime at, {
+  bool firstTime = false,
+  String name = 'iphone',
+  String ipv4 = '192.168.1.9',
+}) => PresenceEvent(
+  id: id,
+  name: name,
+  ipv4: ipv4,
+  kind: kind,
+  firstTime: firstTime,
+  atMs: BigInt.from(at.millisecondsSinceEpoch),
+);
 
 SignalSample sampleOf(int atMs, int signal, {bool connected = true}) =>
     SignalSample(

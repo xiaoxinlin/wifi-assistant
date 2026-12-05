@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/devices_controller.dart';
 import '../../core/network_controller.dart';
 import '../../core/runtime.dart';
+import '../../core/watch_controller.dart';
+import '../../core/host_controller.dart';
+import '../../src/rust/api/model.dart';
+import '../watch_format.dart';
 import 'devices_page.dart';
 import 'network_page.dart';
 import 'settings_page.dart';
@@ -32,6 +36,10 @@ const _destinations = [
 /// The shell owns the [DevicesController] and the [NetworkController]: the
 /// first LAN sweep starts by itself as soon as the Rust core is up, and the
 /// Wi-Fi signal is recorded only while the Network tab is on screen.
+///
+/// It also owns the background watch and the tray icon, and shows what the
+/// watch reports: a message in the window while the user is looking at it,
+/// a balloon next to the tray icon otherwise.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.runtime});
 
@@ -44,8 +52,14 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   final _devices = DevicesController();
   final _network = NetworkController();
+  final _watch = WatchController();
+  final _host = HostController();
   bool _started = false;
   int _index = 0;
+  StreamSubscription<PresenceEvent>? _notices;
+
+  /// The last sweep of the watch the device list took over.
+  int _adopted = 0;
 
   static const _networkTab = 1;
 
@@ -62,6 +76,8 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     widget.runtime.addListener(_onRuntime);
+    _notices = _watch.notices.listen(_onNotice);
+    _watch.addListener(_followWatch);
     _onRuntime();
   }
 
@@ -80,6 +96,9 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _start() async {
+    _host.onBeforeExit = _watch.stop;
+    unawaited(_host.start(traySupported: widget.runtime.caps?.tray == true));
+    unawaited(_watch.load());
     unawaited(_network.load());
     try {
       await _devices.load();
@@ -89,21 +108,70 @@ class _HomeShellState extends State<HomeShell> {
     if (mounted) await _devices.scan();
   }
 
+  /// Every sweep of the watch becomes what the device list shows.
+  void _followWatch() {
+    final sweep = _watch.sweep;
+    if (sweep == null || sweep.serial == _adopted) return;
+    _adopted = sweep.serial;
+    _devices.adoptSweep(sweep.summary, sweep.devices);
+  }
+
+  /// A change the core says is worth telling. Seen in the window, or by the
+  /// tray icon when the window is not what the user is looking at.
+  void _onNotice(PresenceEvent change) {
+    if (!mounted) return;
+    final title = noticeTitle(change);
+    // An alias the user gave beats whatever was learnt at the time; short
+    // of that, what the sweep just saw is the better name.
+    final view = _devices.viewOf(change.id);
+    final body = noticeBody(
+      change,
+      name: view != null && view.meta.alias.trim().isNotEmpty
+          ? view.name
+          : null,
+    );
+    final inFront =
+        !_host.isHidden &&
+        const {
+          null,
+          AppLifecycleState.resumed,
+        }.contains(WidgetsBinding.instance.lifecycleState);
+    if (inFront) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$title：$body'),
+          action: SnackBarAction(
+            label: '扫描',
+            onPressed: () => unawaited(_devices.scan()),
+          ),
+        ),
+      );
+    } else {
+      unawaited(
+        _host.notify(title: title, body: body, warning: change.firstTime),
+      );
+    }
+  }
+
   @override
   void dispose() {
     widget.runtime.removeListener(_onRuntime);
+    _watch.removeListener(_followWatch);
+    unawaited(_notices?.cancel());
     _devices.dispose();
     _network.dispose();
+    _watch.dispose();
+    _host.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      DevicesPage(runtime: widget.runtime, devices: _devices),
+      DevicesPage(runtime: widget.runtime, devices: _devices, watch: _watch),
       NetworkPage(network: _network),
       const ToolsPage(),
-      SettingsPage(runtime: widget.runtime),
+      SettingsPage(runtime: widget.runtime, watch: _watch, host: _host),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {

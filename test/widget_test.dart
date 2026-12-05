@@ -55,7 +55,8 @@ void main() {
     expect(find.text('网关 192.168.1.1 · AA:BB:CC:DD:EE:FF'), findsOneWidget);
     expect(find.text('TP-LINK'), findsOneWidget);
     expect(find.text('本机'), findsOneWidget);
-    expect(fake.calls, ['scan']);
+    // The watch settings are read once the core is up.
+    expect(fake.calls, ['watch-settings', 'scan']);
   });
 
   testWidgets('switches tabs on tap', (tester) async {

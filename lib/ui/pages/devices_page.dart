@@ -3,16 +3,24 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/devices_controller.dart';
 import '../../core/device_view.dart';
 import '../../core/runtime.dart';
+import '../../core/watch_controller.dart';
+import '../watch_format.dart';
 import '../device_style.dart';
 import '../widgets/info_card.dart';
 import 'device_detail_page.dart';
 
-/// Devices tab: the network, the sweep status and every device on the LAN.
+/// Devices tab: the network, the watch, and every device on the LAN.
 class DevicesPage extends StatelessWidget {
-  const DevicesPage({super.key, required this.runtime, required this.devices});
+  const DevicesPage({
+    super.key,
+    required this.runtime,
+    required this.devices,
+    required this.watch,
+  });
 
   final AppRuntime runtime;
   final DevicesController devices;
+  final WatchController watch;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +54,7 @@ class DevicesPage extends StatelessWidget {
             message: runtime.error ?? '未知错误',
             onRetry: runtime.start,
           ),
-          BootstrapState.ready => _DeviceList(devices),
+          BootstrapState.ready => _DeviceList(devices, watch),
         },
       ),
     );
@@ -88,9 +96,10 @@ class _FailureView extends StatelessWidget {
 }
 
 class _DeviceList extends StatelessWidget {
-  const _DeviceList(this.devices);
+  const _DeviceList(this.devices, this.watch);
 
   final DevicesController devices;
+  final WatchController watch;
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +121,8 @@ class _DeviceList extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 children: [
                   _NetworkCard(devices),
+                  const SizedBox(height: 12),
+                  _WatchStrip(watch),
                   const SizedBox(height: 12),
                   _FilterBar(devices),
                   if (error != null) ...[
@@ -161,8 +172,11 @@ class _DeviceList extends StatelessWidget {
                 view: row,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        DeviceDetailPage(devices: devices, id: row.id),
+                    builder: (_) => DeviceDetailPage(
+                      devices: devices,
+                      id: row.id,
+                      watch: watch,
+                    ),
                   ),
                 ),
               ),
@@ -259,6 +273,58 @@ class _NetworkCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Whether the watch is on, how it goes, and a button to turn it on or off.
+class _WatchStrip extends StatelessWidget {
+  const _WatchStrip(this.watch);
+
+  final WatchController watch;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ListenableBuilder(
+      listenable: watch,
+      builder: (context, _) {
+        final settings = watch.settings;
+        final enabled = settings.enabled;
+        return Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            dense: true,
+            leading: Icon(
+              enabled ? Icons.shield : Icons.shield_outlined,
+              color: enabled ? scheme.primary : scheme.onSurfaceVariant,
+            ),
+            title: Text(enabled ? '防蹭网巡检已开启' : '防蹭网巡检未开启'),
+            subtitle: Text(
+              watch.error ??
+                  watchStatus(
+                    settings,
+                    sweeps: watch.sweeps,
+                    online: watch.online,
+                    lastSweepAt: watch.lastSweepAt,
+                  ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: watch.error != null
+                    ? scheme.error
+                    : scheme.onSurfaceVariant,
+              ),
+            ),
+            trailing: IconButton(
+              tooltip: enabled ? '暂停巡检' : '开启巡检',
+              icon: Icon(enabled ? Icons.pause : Icons.play_arrow),
+              onPressed: watch.isLoaded
+                  ? () => watch.update((s) => s.copyWith(enabled: !enabled))
+                  : null,
+            ),
+          ),
+        );
+      },
     );
   }
 }

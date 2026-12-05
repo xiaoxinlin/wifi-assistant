@@ -8,6 +8,8 @@ import 'api/lan.dart';
 import 'api/model.dart';
 import 'api/store.dart';
 import 'api/tools.dart';
+import 'api/tray.dart';
+import 'api/watch.dart';
 import 'api/wifi.dart';
 
 import 'dart:async';
@@ -55,6 +57,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<TraceHop> dco_decode_StreamSink_trace_hop_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<TrayEvent> dco_decode_StreamSink_tray_event_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<WatchEvent> dco_decode_StreamSink_watch_event_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -73,6 +81,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PingStats dco_decode_box_autoadd_ping_stats(dynamic raw);
 
   @protected
+  PresenceEvent dco_decode_box_autoadd_presence_event(dynamic raw);
+
+  @protected
   ScanSummary dco_decode_box_autoadd_scan_summary(dynamic raw);
 
   @protected
@@ -80,6 +91,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  WatchSettings dco_decode_box_autoadd_watch_settings(dynamic raw);
 
   @protected
   ChannelLoad dco_decode_channel_load(dynamic raw);
@@ -142,10 +156,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<KnownDevice> dco_decode_list_known_device(dynamic raw);
 
   @protected
+  List<LanDevice> dco_decode_list_lan_device(dynamic raw);
+
+  @protected
   List<NetInterface> dco_decode_list_net_interface(dynamic raw);
 
   @protected
   List<int?> dco_decode_list_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  List<PresenceEvent> dco_decode_list_presence_event(dynamic raw);
 
   @protected
   Uint16List dco_decode_list_prim_u_16_strict(dynamic raw);
@@ -178,6 +198,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PingStats? dco_decode_opt_box_autoadd_ping_stats(dynamic raw);
 
   @protected
+  PresenceEvent? dco_decode_opt_box_autoadd_presence_event(dynamic raw);
+
+  @protected
   ScanSummary? dco_decode_opt_box_autoadd_scan_summary(dynamic raw);
 
   @protected
@@ -200,6 +223,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PortEventKind dco_decode_port_event_kind(dynamic raw);
+
+  @protected
+  PresenceEvent dco_decode_presence_event(dynamic raw);
+
+  @protected
+  PresenceKind dco_decode_presence_kind(dynamic raw);
 
   @protected
   SavedProfile dco_decode_saved_profile(dynamic raw);
@@ -226,6 +255,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TraceHop dco_decode_trace_hop(dynamic raw);
 
   @protected
+  TrayEvent dco_decode_tray_event(dynamic raw);
+
+  @protected
   int dco_decode_u_16(dynamic raw);
 
   @protected
@@ -239,6 +271,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  WatchEvent dco_decode_watch_event(dynamic raw);
+
+  @protected
+  WatchSettings dco_decode_watch_settings(dynamic raw);
 
   @protected
   WifiConnection dco_decode_wifi_connection(dynamic raw);
@@ -285,6 +323,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<TrayEvent> sse_decode_StreamSink_tray_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<WatchEvent> sse_decode_StreamSink_watch_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -305,6 +353,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PingStats sse_decode_box_autoadd_ping_stats(SseDeserializer deserializer);
 
   @protected
+  PresenceEvent sse_decode_box_autoadd_presence_event(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ScanSummary sse_decode_box_autoadd_scan_summary(SseDeserializer deserializer);
 
   @protected
@@ -312,6 +365,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  WatchSettings sse_decode_box_autoadd_watch_settings(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ChannelLoad sse_decode_channel_load(SseDeserializer deserializer);
@@ -374,12 +432,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<KnownDevice> sse_decode_list_known_device(SseDeserializer deserializer);
 
   @protected
+  List<LanDevice> sse_decode_list_lan_device(SseDeserializer deserializer);
+
+  @protected
   List<NetInterface> sse_decode_list_net_interface(
     SseDeserializer deserializer,
   );
 
   @protected
   List<int?> sse_decode_list_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  List<PresenceEvent> sse_decode_list_presence_event(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Uint16List sse_decode_list_prim_u_16_strict(SseDeserializer deserializer);
@@ -420,6 +486,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PresenceEvent? sse_decode_opt_box_autoadd_presence_event(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ScanSummary? sse_decode_opt_box_autoadd_scan_summary(
     SseDeserializer deserializer,
   );
@@ -448,6 +519,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PortEventKind sse_decode_port_event_kind(SseDeserializer deserializer);
 
   @protected
+  PresenceEvent sse_decode_presence_event(SseDeserializer deserializer);
+
+  @protected
+  PresenceKind sse_decode_presence_kind(SseDeserializer deserializer);
+
+  @protected
   SavedProfile sse_decode_saved_profile(SseDeserializer deserializer);
 
   @protected
@@ -472,6 +549,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TraceHop sse_decode_trace_hop(SseDeserializer deserializer);
 
   @protected
+  TrayEvent sse_decode_tray_event(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
@@ -485,6 +565,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  WatchEvent sse_decode_watch_event(SseDeserializer deserializer);
+
+  @protected
+  WatchSettings sse_decode_watch_settings(SseDeserializer deserializer);
 
   @protected
   WifiConnection sse_decode_wifi_connection(SseDeserializer deserializer);
@@ -541,6 +627,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_tray_event_Sse(
+    RustStreamSink<TrayEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_watch_event_Sse(
+    RustStreamSink<WatchEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -571,6 +669,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_presence_event(
+    PresenceEvent self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_scan_summary(
     ScanSummary self,
     SseSerializer serializer,
@@ -584,6 +688,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_watch_settings(
+    WatchSettings self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_channel_load(ChannelLoad self, SseSerializer serializer);
@@ -661,6 +771,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_lan_device(
+    List<LanDevice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_net_interface(
     List<NetInterface> self,
     SseSerializer serializer,
@@ -669,6 +785,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_opt_box_autoadd_u_32(
     List<int?> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_presence_event(
+    List<PresenceEvent> self,
     SseSerializer serializer,
   );
 
@@ -727,6 +849,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_presence_event(
+    PresenceEvent? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_scan_summary(
     ScanSummary? self,
     SseSerializer serializer,
@@ -757,6 +885,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_port_event_kind(PortEventKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_presence_event(PresenceEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_presence_kind(PresenceKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_saved_profile(SavedProfile self, SseSerializer serializer);
 
   @protected
@@ -781,6 +915,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_trace_hop(TraceHop self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tray_event(TrayEvent self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
@@ -794,6 +931,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_watch_event(WatchEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_watch_settings(WatchSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_wifi_connection(

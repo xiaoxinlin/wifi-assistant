@@ -71,7 +71,8 @@ async fn main() {
     .await;
 
     match result {
-        Ok(summary) => {
+        Ok(sweep) => {
+            let summary = sweep.summary;
             println!(
                 "\n{} devices on {} in {} ms (pinged {})",
                 devices.lock().unwrap().len(),

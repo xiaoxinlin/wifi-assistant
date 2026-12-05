@@ -1,20 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/host_controller.dart';
 import '../../core/runtime.dart';
+import '../../core/watch_controller.dart';
+import '../watch_format.dart';
+import 'tools/tool_panel.dart' show PickField;
 
-/// Settings tab. For now it only shows the version and what the running
-/// platform lets the core do; monitor options and data management follow.
+/// Settings tab: the background watch, the tray, and what the running
+/// platform lets the core do.
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.runtime});
+  const SettingsPage({
+    super.key,
+    required this.runtime,
+    required this.watch,
+    required this.host,
+  });
 
   final AppRuntime runtime;
+  final WatchController watch;
+  final HostController host;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('设置')),
       body: ListenableBuilder(
-        listenable: runtime,
+        listenable: Listenable.merge([runtime, watch, host]),
         builder: (context, _) {
           final caps = runtime.caps;
           final rows = [
@@ -27,25 +38,176 @@ class SettingsPage extends StatelessWidget {
           ];
           return SafeArea(
             bottom: false,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Card(
-                  child: Column(
-                    children: [
-                      for (final (i, row) in rows.indexed) ...[
-                        if (i > 0) const Divider(height: 1),
-                        ListTile(title: Text(row.$1), trailing: Text(row.$2)),
-                      ],
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _watchCard(context),
+                    if (caps?.tray == true) ...[
+                      const SizedBox(height: 16),
+                      _trayCard(context),
                     ],
-                  ),
+                    const SizedBox(height: 16),
+                    Card(
+                      child: Column(
+                        children: [
+                          for (final (i, row) in rows.indexed) ...[
+                            if (i > 0) const Divider(height: 1),
+                            ListTile(
+                              title: Text(row.$1),
+                              trailing: Text(row.$2),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                const Text('巡检、提醒与数据管理在后续版本实现。'),
-              ],
+              ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _watchCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final settings = watch.settings;
+    final status =
+        watch.error ??
+        watchStatus(
+          settings,
+          sweeps: watch.sweeps,
+          online: watch.online,
+          lastSweepAt: watch.lastSweepAt,
+        );
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            title: const Text('后台巡检'),
+            subtitle: const Text('定时扫描局域网，记录设备的出现与离开'),
+            value: settings.enabled,
+            // The stored settings are not in yet; leave the switch alone.
+            onChanged: watch.isLoaded
+                ? (value) => watch.update((s) => s.copyWith(enabled: value))
+                : null,
+          ),
+          if (settings.enabled) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: PickField<int>(
+                label: '巡检间隔',
+                value: settings.intervalSecs.toInt(),
+                items: intervalItems(settings.intervalSecs.toInt()),
+                onPicked: (seconds) =>
+                    watch.update((s) => s.copyWith(intervalSecs: seconds)),
+              ),
+            ),
+            SwitchListTile(
+              title: const Text('发现新设备时提醒'),
+              subtitle: const Text('第一次在局域网里看到它'),
+              value: settings.notifyNew,
+              onChanged: (value) =>
+                  watch.update((s) => s.copyWith(notifyNew: value)),
+            ),
+            SwitchListTile(
+              title: const Text('设备上线、离线时提醒'),
+              value: settings.notifyState,
+              onChanged: (value) =>
+                  watch.update((s) => s.copyWith(notifyState: value)),
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              children: [
+                if (watch.isRunning) ...[
+                  const SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: Text(
+                    status,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: watch.error != null
+                          ? theme.colorScheme.error
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                if (watch.error != null && settings.enabled)
+                  TextButton(onPressed: watch.start, child: const Text('重试')),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _trayCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final error = host.error;
+    final ready = host.hasTray;
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Not a switch of its own: the icon is what makes "close = hide"
+          // possible, and it is either there or it is not.
+          ListTile(
+            leading: Icon(
+              ready ? Icons.check_circle_outline : Icons.error_outline,
+              color: ready ? scheme.primary : scheme.error,
+            ),
+            title: const Text('关闭窗口时收进托盘'),
+            subtitle: Text(
+              ready ? '托盘图标已在通知区。程序在后台继续巡检，提醒以气泡显示' : '托盘图标没有创建成功，关闭窗口即退出',
+            ),
+          ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                error,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: host.hasTray ? host.hide : null,
+                  icon: const Icon(Icons.vertical_align_bottom, size: 18),
+                  label: const Text('收进托盘'),
+                ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                  ),
+                  onPressed: host.quit,
+                  icon: const Icon(Icons.power_settings_new, size: 18),
+                  label: const Text('退出程序'),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
