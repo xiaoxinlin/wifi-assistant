@@ -70,6 +70,13 @@ android {
             isShrinkResources = false
         }
     }
+
+    lint {
+        // targetSdk 29 is a deliberate choice (see defaultConfig): this app is
+        // sideloaded and never submitted to Play, so the store's minimum
+        // target does not apply. The check is fatal for release builds.
+        disable += "ExpiredTargetSdkVersion"
+    }
 }
 
 kotlin {
