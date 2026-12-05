@@ -1,0 +1,223 @@
+# Checks, builds and (on version tags) releases.
+#
+#   push to main  -> checks + Windows zip + Android APK (workflow artifacts)
+#   push v* tag   -> same builds, then a GitHub Release with both attached
+#
+# The generated flutter_rust_bridge bindings are committed; the checks job
+# regenerates them and fails when the committed output is stale.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+env:
+  # Pinned the same as the local toolchain (see tools/flutter-env.sh notes):
+  # a new stable must not silently change what a release was built with.
+  FLUTTER_VERSION: '3.50.1'
+  # The Dart package, the Rust crate and the codegen binary must all be the
+  # same version.
+  FRB_VERSION: '2.13.0'
+  # scripts/build_rust_backend.sh refuses any other revision.
+  NDK_VERSION: '28.2.13676358'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Rust formatting
+        run: cargo fmt --manifest-path rust/Cargo.toml --check
+
+      - name: Rust lints
+        run: cargo clippy --manifest-path rust/Cargo.toml --locked --all-targets -- -D warnings
+
+      - name: Rust tests
+        run: cargo test --manifest-path rust/Cargo.toml --locked
+
+      - name: Resolve Dart dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Dart analysis
+        run: flutter analyze
+
+      - name: Dart tests
+        run: flutter test
+
+      - name: Cache flutter_rust_bridge_codegen
+        id: frb-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/flutter_rust_bridge_codegen
+          # The lockfile pins the codegen binary's transitive tree: without
+          # its hash a stale cached binary would survive a lockfile change
+          # that should have rebuilt it.
+          key: frb-codegen-${{ env.FRB_VERSION }}-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock') }}
+
+      - name: Install flutter_rust_bridge_codegen
+        if: steps.frb-cache.outputs.cache-hit != 'true'
+        run: cargo install flutter_rust_bridge_codegen --version "$FRB_VERSION" --locked --force
+
+      - name: Bindings are reproducible
+        run: |
+          # Content-hash the generated tree instead of `git diff`: rust/ and
+          # lib/src/ are committed here, but a digest cannot be fooled by
+          # staging state.
+          digest() {
+            find rust/src/frb_generated.rs lib/src/rust -type f -print0 \
+              | sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1
+          }
+          before="$(digest)"
+          flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
+          after="$(digest)"
+          printf 'bindings sha256: %s\n' "$after"
+          if [ "$before" != "$after" ]; then
+            echo '::error::Generated bindings are stale: run flutter_rust_bridge_codegen generate and commit the output.' >&2
+            exit 1
+          fi
+
+  android:
+    runs-on: ubuntu-24.04
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Cache the pinned NDK
+        id: ndk-cache
+        uses: actions/cache@v4
+        with:
+          path: /usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }}
+          key: android-ndk-${{ env.NDK_VERSION }}
+
+      - name: Install the pinned NDK
+        run: |
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses < <(yes) > /dev/null
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
+          fi
+          printf 'ANDROID_NDK_HOME=%s/ndk/%s\n' "$ANDROID_HOME" "$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Resolve Dart dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Compile the Rust core for Android (arm64-v8a + armeabi-v7a)
+        run: bash scripts/build_rust_backend.sh
+
+      # The signing material arrives as repo secrets; without them Gradle
+      # falls back to the debug signature (see android/app/build.gradle.kts),
+      # so the pipeline still produces an installable probe APK.
+      - name: Build the release APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: flutter build apk --release
+
+      - name: Collect the APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk wifi-assistant-android.apk
+          sha256sum wifi-assistant-android.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: wifi-assistant-android.apk
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Resolve Dart dependencies
+        run: flutter pub get --enforce-lockfile
+
+      # windows/CMakeLists.txt runs cargo build --release and installs
+      # wifi_core.dll next to the executable as part of the build.
+      - name: Build the Windows app
+        run: flutter build windows --release
+
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath wifi-assistant-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-zip
+          path: wifi-assistant-windows.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    needs: [android, windows]
+    permissions:
+      contents: write
+    steps:
+      - name: Collect the build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: dist
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          body: |
+            WiFi 助手 ${{ github.ref_name }}（探针包）
+
+            - **wifi-assistant-android.apk**：安卓端，安装即用（需允许安装未知来源应用）。安卓平台层尚未接入（M6 计划），此包用于验证安装、启动与界面。
+            - **wifi-assistant-windows.zip**：Windows 端，解压后运行 `wifi_assistant.exe`。
+          generate_release_notes: true
