@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/network_controller.dart';
+import '../widgets/tab_keep_alive.dart';
 import 'network/channels_tab.dart';
 import 'network/connection_tab.dart';
 import 'network/profiles_tab.dart';
@@ -29,35 +30,12 @@ class NetworkPage extends StatelessWidget {
         ),
         body: TabBarView(
           children: [
-            _KeepAlive(child: ConnectionTab(network: network)),
-            _KeepAlive(child: ChannelsTab(network: network)),
-            _KeepAlive(child: ProfilesTab(network: network)),
+            TabKeepAlive(child: ConnectionTab(network: network)),
+            TabKeepAlive(child: ChannelsTab(network: network)),
+            TabKeepAlive(child: ProfilesTab(network: network)),
           ],
         ),
       ),
     );
-  }
-}
-
-/// Keeps a tab's state (scroll position, expanded rows) while another tab
-/// is shown.
-class _KeepAlive extends StatefulWidget {
-  const _KeepAlive({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_KeepAlive> createState() => _KeepAliveState();
-}
-
-class _KeepAliveState extends State<_KeepAlive>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.child;
   }
 }

@@ -7,6 +7,7 @@ import 'api.dart';
 import 'api/lan.dart';
 import 'api/model.dart';
 import 'api/store.dart';
+import 'api/tools.dart';
 import 'api/wifi.dart';
 
 import 'dart:async';
@@ -71,7 +72,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2085590317;
+  int get rustContentHash => 457769017;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -106,6 +107,41 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiStoreStoreSetDeviceMeta({
     required String id,
     required DeviceMeta meta,
+  });
+
+  Stream<DiagnoseEvent> crateApiToolsToolsDiagnose();
+
+  Future<List<DnsResult>> crateApiToolsToolsDnsQuery({
+    required String name,
+    required String rtype,
+    required List<String> servers,
+  });
+
+  Stream<PingReply> crateApiToolsToolsPing({
+    required String host,
+    required int count,
+  });
+
+  Future<void> crateApiToolsToolsPingStop();
+
+  Stream<PortEvent> crateApiToolsToolsPortScan({
+    required String host,
+    required String ports,
+  });
+
+  Future<void> crateApiToolsToolsPortScanStop();
+
+  Future<List<SpeedNode>> crateApiToolsToolsSpeedNodes();
+
+  Future<void> crateApiToolsToolsSpeedStop();
+
+  Stream<SpeedEvent> crateApiToolsToolsSpeedTest({required int nodeIndex});
+
+  Future<void> crateApiToolsToolsTraceStop();
+
+  Stream<TraceHop> crateApiToolsToolsTraceroute({
+    required String host,
+    required int maxHops,
   });
 
   Future<String> crateApiVersion();
@@ -442,6 +478,363 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Stream<DiagnoseEvent> crateApiToolsToolsDiagnose() {
+    final sink = RustStreamSink<DiagnoseEvent>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_StreamSink_diagnose_event_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 12,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiToolsToolsDiagnoseConstMeta,
+          argValues: [sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsDiagnoseConstMeta =>
+      const TaskConstMeta(debugName: "tools_diagnose", argNames: ["sink"]);
+
+  @override
+  Future<List<DnsResult>> crateApiToolsToolsDnsQuery({
+    required String name,
+    required String rtype,
+    required List<String> servers,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(name, serializer);
+          sse_encode_String(rtype, serializer);
+          sse_encode_list_String(servers, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_dns_result,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiToolsToolsDnsQueryConstMeta,
+        argValues: [name, rtype, servers],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsDnsQueryConstMeta => const TaskConstMeta(
+    debugName: "tools_dns_query",
+    argNames: ["name", "rtype", "servers"],
+  );
+
+  @override
+  Stream<PingReply> crateApiToolsToolsPing({
+    required String host,
+    required int count,
+  }) {
+    final sink = RustStreamSink<PingReply>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_String(host, serializer);
+            sse_encode_u_32(count, serializer);
+            sse_encode_StreamSink_ping_reply_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 14,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiToolsToolsPingConstMeta,
+          argValues: [host, count, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsPingConstMeta => const TaskConstMeta(
+    debugName: "tools_ping",
+    argNames: ["host", "count", "sink"],
+  );
+
+  @override
+  Future<void> crateApiToolsToolsPingStop() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiToolsToolsPingStopConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsPingStopConstMeta =>
+      const TaskConstMeta(debugName: "tools_ping_stop", argNames: []);
+
+  @override
+  Stream<PortEvent> crateApiToolsToolsPortScan({
+    required String host,
+    required String ports,
+  }) {
+    final sink = RustStreamSink<PortEvent>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_String(host, serializer);
+            sse_encode_String(ports, serializer);
+            sse_encode_StreamSink_port_event_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 16,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiToolsToolsPortScanConstMeta,
+          argValues: [host, ports, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsPortScanConstMeta => const TaskConstMeta(
+    debugName: "tools_port_scan",
+    argNames: ["host", "ports", "sink"],
+  );
+
+  @override
+  Future<void> crateApiToolsToolsPortScanStop() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiToolsToolsPortScanStopConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsPortScanStopConstMeta =>
+      const TaskConstMeta(debugName: "tools_port_scan_stop", argNames: []);
+
+  @override
+  Future<List<SpeedNode>> crateApiToolsToolsSpeedNodes() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_speed_node,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiToolsToolsSpeedNodesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsSpeedNodesConstMeta =>
+      const TaskConstMeta(debugName: "tools_speed_nodes", argNames: []);
+
+  @override
+  Future<void> crateApiToolsToolsSpeedStop() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiToolsToolsSpeedStopConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsSpeedStopConstMeta =>
+      const TaskConstMeta(debugName: "tools_speed_stop", argNames: []);
+
+  @override
+  Stream<SpeedEvent> crateApiToolsToolsSpeedTest({required int nodeIndex}) {
+    final sink = RustStreamSink<SpeedEvent>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_u_32(nodeIndex, serializer);
+            sse_encode_StreamSink_speed_event_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 20,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiToolsToolsSpeedTestConstMeta,
+          argValues: [nodeIndex, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsSpeedTestConstMeta =>
+      const TaskConstMeta(
+        debugName: "tools_speed_test",
+        argNames: ["nodeIndex", "sink"],
+      );
+
+  @override
+  Future<void> crateApiToolsToolsTraceStop() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiToolsToolsTraceStopConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsTraceStopConstMeta =>
+      const TaskConstMeta(debugName: "tools_trace_stop", argNames: []);
+
+  @override
+  Stream<TraceHop> crateApiToolsToolsTraceroute({
+    required String host,
+    required int maxHops,
+  }) {
+    final sink = RustStreamSink<TraceHop>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_String(host, serializer);
+            sse_encode_u_8(maxHops, serializer);
+            sse_encode_StreamSink_trace_hop_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 22,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiToolsToolsTracerouteConstMeta,
+          argValues: [host, maxHops, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiToolsToolsTracerouteConstMeta =>
+      const TaskConstMeta(
+        debugName: "tools_traceroute",
+        argNames: ["host", "maxHops", "sink"],
+      );
+
+  @override
   Future<String> crateApiVersion() {
     return handler.executeNormal(
       NormalTask(
@@ -450,7 +843,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 23,
             port: port_,
           );
         },
@@ -477,7 +870,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 24,
             port: port_,
           );
         },
@@ -504,7 +897,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 25,
             port: port_,
           );
         },
@@ -531,7 +924,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 26,
             port: port_,
           );
         },
@@ -558,7 +951,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 27,
             port: port_,
           );
         },
@@ -588,7 +981,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 17,
+              funcId: 28,
               port: port_,
             );
           },
@@ -615,7 +1008,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<DiagnoseEvent> dco_decode_StreamSink_diagnose_event_Sse(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
   RustStreamSink<LanEvent> dco_decode_StreamSink_lan_event_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<PingReply> dco_decode_StreamSink_ping_reply_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<PortEvent> dco_decode_StreamSink_port_event_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -624,6 +1037,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RustStreamSink<SignalSample> dco_decode_StreamSink_signal_sample_Sse(
     dynamic raw,
   ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<SpeedEvent> dco_decode_StreamSink_speed_event_Sse(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<TraceHop> dco_decode_StreamSink_trace_hop_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -647,15 +1074,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DiagnoseCheck dco_decode_box_autoadd_diagnose_check(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_diagnose_check(raw);
+  }
+
+  @protected
   LanDevice dco_decode_box_autoadd_lan_device(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_lan_device(raw);
   }
 
   @protected
+  PingStats dco_decode_box_autoadd_ping_stats(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ping_stats(raw);
+  }
+
+  @protected
   ScanSummary dco_decode_box_autoadd_scan_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_scan_summary(raw);
+  }
+
+  @protected
+  SpeedResult dco_decode_box_autoadd_speed_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_speed_result(raw);
   }
 
   @protected
@@ -710,6 +1155,68 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DeviceType dco_decode_device_type(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return DeviceType.values[raw as int];
+  }
+
+  @protected
+  DiagnoseCheck dco_decode_diagnose_check(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return DiagnoseCheck(
+      id: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      status: dco_decode_String(arr[2]),
+      detail: dco_decode_String(arr[3]),
+      advice: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  DiagnoseEvent dco_decode_diagnose_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return DiagnoseEvent(
+      check: dco_decode_opt_box_autoadd_diagnose_check(arr[0]),
+      done: dco_decode_bool(arr[1]),
+      summary: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  DnsRecord dco_decode_dns_record(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DnsRecord(
+      name: dco_decode_String(arr[0]),
+      rtype: dco_decode_String(arr[1]),
+      ttl: dco_decode_u_32(arr[2]),
+      data: dco_decode_String(arr[3]),
+    );
+  }
+
+  @protected
+  DnsResult dco_decode_dns_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DnsResult(
+      server: dco_decode_String(arr[0]),
+      rttMs: dco_decode_opt_box_autoadd_u_32(arr[1]),
+      records: dco_decode_list_dns_record(arr[2]),
+      error: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
   }
 
   @protected
@@ -803,6 +1310,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<DnsRecord> dco_decode_list_dns_record(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_dns_record).toList();
+  }
+
+  @protected
+  List<DnsResult> dco_decode_list_dns_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_dns_result).toList();
+  }
+
+  @protected
   List<KnownDevice> dco_decode_list_known_device(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_known_device).toList();
@@ -812,6 +1331,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<NetInterface> dco_decode_list_net_interface(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_net_interface).toList();
+  }
+
+  @protected
+  List<int?> dco_decode_list_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_opt_box_autoadd_u_32).toList();
   }
 
   @protected
@@ -830,6 +1355,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<SavedProfile> dco_decode_list_saved_profile(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_saved_profile).toList();
+  }
+
+  @protected
+  List<SpeedNode> dco_decode_list_speed_node(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_speed_node).toList();
   }
 
   @protected
@@ -861,9 +1392,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DiagnoseCheck? dco_decode_opt_box_autoadd_diagnose_check(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_diagnose_check(raw);
+  }
+
+  @protected
   LanDevice? dco_decode_opt_box_autoadd_lan_device(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_lan_device(raw);
+  }
+
+  @protected
+  PingStats? dco_decode_opt_box_autoadd_ping_stats(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_ping_stats(raw);
   }
 
   @protected
@@ -873,9 +1416,47 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SpeedResult? dco_decode_opt_box_autoadd_speed_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_speed_result(raw);
+  }
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  PingReply dco_decode_ping_reply(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return PingReply(
+      seq: dco_decode_u_32(arr[0]),
+      atMs: dco_decode_u_64(arr[1]),
+      rttMs: dco_decode_opt_box_autoadd_u_32(arr[2]),
+      ttl: dco_decode_u_8(arr[3]),
+      address: dco_decode_String(arr[4]),
+      stats: dco_decode_opt_box_autoadd_ping_stats(arr[5]),
+    );
+  }
+
+  @protected
+  PingStats dco_decode_ping_stats(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return PingStats(
+      sent: dco_decode_u_32(arr[0]),
+      received: dco_decode_u_32(arr[1]),
+      lossPercent: dco_decode_u_32(arr[2]),
+      minMs: dco_decode_u_32(arr[3]),
+      avgMs: dco_decode_u_32(arr[4]),
+      maxMs: dco_decode_u_32(arr[5]),
+    );
   }
 
   @protected
@@ -891,6 +1472,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       savedProfiles: dco_decode_bool(arr[3]),
       tray: dco_decode_bool(arr[4]),
     );
+  }
+
+  @protected
+  PortEvent dco_decode_port_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return PortEvent(
+      kind: dco_decode_port_event_kind(arr[0]),
+      port: dco_decode_u_16(arr[1]),
+      scanned: dco_decode_u_32(arr[2]),
+      total: dco_decode_u_32(arr[3]),
+      durationMs: dco_decode_u_64(arr[4]),
+    );
+  }
+
+  @protected
+  PortEventKind dco_decode_port_event_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return PortEventKind.values[raw as int];
   }
 
   @protected
@@ -951,6 +1553,62 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rssi: dco_decode_i_32(arr[3]),
       rxRateKbps: dco_decode_u_32(arr[4]),
       txRateKbps: dco_decode_u_32(arr[5]),
+    );
+  }
+
+  @protected
+  SpeedEvent dco_decode_speed_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SpeedEvent(
+      phase: dco_decode_String(arr[0]),
+      mbps: dco_decode_f_64(arr[1]),
+      progress: dco_decode_f_64(arr[2]),
+      result: dco_decode_opt_box_autoadd_speed_result(arr[3]),
+    );
+  }
+
+  @protected
+  SpeedNode dco_decode_speed_node(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SpeedNode(
+      name: dco_decode_String(arr[0]),
+      downloadUrl: dco_decode_String(arr[1]),
+      uploadUrl: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  SpeedResult dco_decode_speed_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SpeedResult(
+      node: dco_decode_String(arr[0]),
+      pingMs: dco_decode_u_32(arr[1]),
+      downloadMbps: dco_decode_f_64(arr[2]),
+      uploadMbps: dco_decode_f_64(arr[3]),
+    );
+  }
+
+  @protected
+  TraceHop dco_decode_trace_hop(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return TraceHop(
+      hop: dco_decode_u_8(arr[0]),
+      addresses: dco_decode_list_String(arr[1]),
+      rttsMs: dco_decode_list_opt_box_autoadd_u_32(arr[2]),
+      reached: dco_decode_bool(arr[3]),
+      done: dco_decode_bool(arr[4]),
     );
   }
 
@@ -1038,6 +1696,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<DiagnoseEvent> sse_decode_StreamSink_diagnose_event_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   RustStreamSink<LanEvent> sse_decode_StreamSink_lan_event_Sse(
     SseDeserializer deserializer,
   ) {
@@ -1046,7 +1712,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<PingReply> sse_decode_StreamSink_ping_reply_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<PortEvent> sse_decode_StreamSink_port_event_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   RustStreamSink<SignalSample> sse_decode_StreamSink_signal_sample_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<SpeedEvent> sse_decode_StreamSink_speed_event_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<TraceHop> sse_decode_StreamSink_trace_hop_Sse(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -1073,9 +1771,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DiagnoseCheck sse_decode_box_autoadd_diagnose_check(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_diagnose_check(deserializer));
+  }
+
+  @protected
   LanDevice sse_decode_box_autoadd_lan_device(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_lan_device(deserializer));
+  }
+
+  @protected
+  PingStats sse_decode_box_autoadd_ping_stats(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ping_stats(deserializer));
   }
 
   @protected
@@ -1084,6 +1796,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_scan_summary(deserializer));
+  }
+
+  @protected
+  SpeedResult sse_decode_box_autoadd_speed_result(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_speed_result(deserializer));
   }
 
   @protected
@@ -1142,6 +1862,72 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return DeviceType.values[inner];
+  }
+
+  @protected
+  DiagnoseCheck sse_decode_diagnose_check(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_status = sse_decode_String(deserializer);
+    var var_detail = sse_decode_String(deserializer);
+    var var_advice = sse_decode_String(deserializer);
+    return DiagnoseCheck(
+      id: var_id,
+      title: var_title,
+      status: var_status,
+      detail: var_detail,
+      advice: var_advice,
+    );
+  }
+
+  @protected
+  DiagnoseEvent sse_decode_diagnose_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_check = sse_decode_opt_box_autoadd_diagnose_check(deserializer);
+    var var_done = sse_decode_bool(deserializer);
+    var var_summary = sse_decode_String(deserializer);
+    return DiagnoseEvent(
+      check: var_check,
+      done: var_done,
+      summary: var_summary,
+    );
+  }
+
+  @protected
+  DnsRecord sse_decode_dns_record(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_rtype = sse_decode_String(deserializer);
+    var var_ttl = sse_decode_u_32(deserializer);
+    var var_data = sse_decode_String(deserializer);
+    return DnsRecord(
+      name: var_name,
+      rtype: var_rtype,
+      ttl: var_ttl,
+      data: var_data,
+    );
+  }
+
+  @protected
+  DnsResult sse_decode_dns_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_server = sse_decode_String(deserializer);
+    var var_rttMs = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_records = sse_decode_list_dns_record(deserializer);
+    var var_error = sse_decode_opt_String(deserializer);
+    return DnsResult(
+      server: var_server,
+      rttMs: var_rttMs,
+      records: var_records,
+      error: var_error,
+    );
+  }
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
   }
 
   @protected
@@ -1275,6 +2061,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<DnsRecord> sse_decode_list_dns_record(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DnsRecord>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_dns_record(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DnsResult> sse_decode_list_dns_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DnsResult>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_dns_result(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<KnownDevice> sse_decode_list_known_device(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1296,6 +2106,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <NetInterface>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_net_interface(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<int?> sse_decode_list_opt_box_autoadd_u_32(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <int?>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_opt_box_autoadd_u_32(deserializer));
     }
     return ans_;
   }
@@ -1324,6 +2148,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <SavedProfile>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_saved_profile(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SpeedNode> sse_decode_list_speed_node(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SpeedNode>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_speed_node(deserializer));
     }
     return ans_;
   }
@@ -1371,6 +2207,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DiagnoseCheck? sse_decode_opt_box_autoadd_diagnose_check(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_diagnose_check(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   LanDevice? sse_decode_opt_box_autoadd_lan_device(
     SseDeserializer deserializer,
   ) {
@@ -1378,6 +2227,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_lan_device(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PingStats? sse_decode_opt_box_autoadd_ping_stats(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_ping_stats(deserializer));
     } else {
       return null;
     }
@@ -1397,6 +2259,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SpeedResult? sse_decode_opt_box_autoadd_speed_result(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_speed_result(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1405,6 +2280,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     } else {
       return null;
     }
+  }
+
+  @protected
+  PingReply sse_decode_ping_reply(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_seq = sse_decode_u_32(deserializer);
+    var var_atMs = sse_decode_u_64(deserializer);
+    var var_rttMs = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_ttl = sse_decode_u_8(deserializer);
+    var var_address = sse_decode_String(deserializer);
+    var var_stats = sse_decode_opt_box_autoadd_ping_stats(deserializer);
+    return PingReply(
+      seq: var_seq,
+      atMs: var_atMs,
+      rttMs: var_rttMs,
+      ttl: var_ttl,
+      address: var_address,
+      stats: var_stats,
+    );
+  }
+
+  @protected
+  PingStats sse_decode_ping_stats(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sent = sse_decode_u_32(deserializer);
+    var var_received = sse_decode_u_32(deserializer);
+    var var_lossPercent = sse_decode_u_32(deserializer);
+    var var_minMs = sse_decode_u_32(deserializer);
+    var var_avgMs = sse_decode_u_32(deserializer);
+    var var_maxMs = sse_decode_u_32(deserializer);
+    return PingStats(
+      sent: var_sent,
+      received: var_received,
+      lossPercent: var_lossPercent,
+      minMs: var_minMs,
+      avgMs: var_avgMs,
+      maxMs: var_maxMs,
+    );
   }
 
   @protected
@@ -1422,6 +2335,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       savedProfiles: var_savedProfiles,
       tray: var_tray,
     );
+  }
+
+  @protected
+  PortEvent sse_decode_port_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_port_event_kind(deserializer);
+    var var_port = sse_decode_u_16(deserializer);
+    var var_scanned = sse_decode_u_32(deserializer);
+    var var_total = sse_decode_u_32(deserializer);
+    var var_durationMs = sse_decode_u_64(deserializer);
+    return PortEvent(
+      kind: var_kind,
+      port: var_port,
+      scanned: var_scanned,
+      total: var_total,
+      durationMs: var_durationMs,
+    );
+  }
+
+  @protected
+  PortEventKind sse_decode_port_event_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PortEventKind.values[inner];
   }
 
   @protected
@@ -1491,6 +2428,66 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rssi: var_rssi,
       rxRateKbps: var_rxRateKbps,
       txRateKbps: var_txRateKbps,
+    );
+  }
+
+  @protected
+  SpeedEvent sse_decode_speed_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_phase = sse_decode_String(deserializer);
+    var var_mbps = sse_decode_f_64(deserializer);
+    var var_progress = sse_decode_f_64(deserializer);
+    var var_result = sse_decode_opt_box_autoadd_speed_result(deserializer);
+    return SpeedEvent(
+      phase: var_phase,
+      mbps: var_mbps,
+      progress: var_progress,
+      result: var_result,
+    );
+  }
+
+  @protected
+  SpeedNode sse_decode_speed_node(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_downloadUrl = sse_decode_String(deserializer);
+    var var_uploadUrl = sse_decode_String(deserializer);
+    return SpeedNode(
+      name: var_name,
+      downloadUrl: var_downloadUrl,
+      uploadUrl: var_uploadUrl,
+    );
+  }
+
+  @protected
+  SpeedResult sse_decode_speed_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_node = sse_decode_String(deserializer);
+    var var_pingMs = sse_decode_u_32(deserializer);
+    var var_downloadMbps = sse_decode_f_64(deserializer);
+    var var_uploadMbps = sse_decode_f_64(deserializer);
+    return SpeedResult(
+      node: var_node,
+      pingMs: var_pingMs,
+      downloadMbps: var_downloadMbps,
+      uploadMbps: var_uploadMbps,
+    );
+  }
+
+  @protected
+  TraceHop sse_decode_trace_hop(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_hop = sse_decode_u_8(deserializer);
+    var var_addresses = sse_decode_list_String(deserializer);
+    var var_rttsMs = sse_decode_list_opt_box_autoadd_u_32(deserializer);
+    var var_reached = sse_decode_bool(deserializer);
+    var var_done = sse_decode_bool(deserializer);
+    return TraceHop(
+      hop: var_hop,
+      addresses: var_addresses,
+      rttsMs: var_rttsMs,
+      reached: var_reached,
+      done: var_done,
     );
   }
 
@@ -1599,6 +2596,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_StreamSink_diagnose_event_Sse(
+    RustStreamSink<DiagnoseEvent> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_diagnose_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_StreamSink_lan_event_Sse(
     RustStreamSink<LanEvent> self,
     SseSerializer serializer,
@@ -1616,6 +2630,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_StreamSink_ping_reply_Sse(
+    RustStreamSink<PingReply> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_ping_reply,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_port_event_Sse(
+    RustStreamSink<PortEvent> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_port_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_StreamSink_signal_sample_Sse(
     RustStreamSink<SignalSample> self,
     SseSerializer serializer,
@@ -1625,6 +2673,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.setupAndSerialize(
         codec: SseCodec(
           decodeSuccessData: sse_decode_signal_sample,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_speed_event_Sse(
+    RustStreamSink<SpeedEvent> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_speed_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_trace_hop_Sse(
+    RustStreamSink<TraceHop> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_trace_hop,
           decodeErrorData: sse_decode_AnyhowException,
         ),
       ),
@@ -1654,6 +2736,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_diagnose_check(
+    DiagnoseCheck self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_diagnose_check(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_lan_device(
     LanDevice self,
     SseSerializer serializer,
@@ -1663,12 +2754,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_ping_stats(
+    PingStats self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ping_stats(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_scan_summary(
     ScanSummary self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_scan_summary(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_speed_result(
+    SpeedResult self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_speed_result(self, serializer);
   }
 
   @protected
@@ -1708,6 +2817,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_device_type(DeviceType self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_diagnose_check(DiagnoseCheck self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.status, serializer);
+    sse_encode_String(self.detail, serializer);
+    sse_encode_String(self.advice, serializer);
+  }
+
+  @protected
+  void sse_encode_diagnose_event(DiagnoseEvent self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_diagnose_check(self.check, serializer);
+    sse_encode_bool(self.done, serializer);
+    sse_encode_String(self.summary, serializer);
+  }
+
+  @protected
+  void sse_encode_dns_record(DnsRecord self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.rtype, serializer);
+    sse_encode_u_32(self.ttl, serializer);
+    sse_encode_String(self.data, serializer);
+  }
+
+  @protected
+  void sse_encode_dns_result(DnsResult self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.server, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.rttMs, serializer);
+    sse_encode_list_dns_record(self.records, serializer);
+    sse_encode_opt_String(self.error, serializer);
+  }
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
   }
 
   @protected
@@ -1801,6 +2952,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_dns_record(
+    List<DnsRecord> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_dns_record(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_dns_result(
+    List<DnsResult> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_dns_result(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_known_device(
     List<KnownDevice> self,
     SseSerializer serializer,
@@ -1821,6 +2996,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_net_interface(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_opt_box_autoadd_u_32(
+    List<int?> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_opt_box_autoadd_u_32(item, serializer);
     }
   }
 
@@ -1853,6 +3040,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_saved_profile(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_speed_node(
+    List<SpeedNode> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_speed_node(item, serializer);
     }
   }
 
@@ -1890,6 +3089,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_diagnose_check(
+    DiagnoseCheck? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_diagnose_check(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_lan_device(
     LanDevice? self,
     SseSerializer serializer,
@@ -1899,6 +3111,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_lan_device(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_ping_stats(
+    PingStats? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_ping_stats(self, serializer);
     }
   }
 
@@ -1916,6 +3141,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_speed_result(
+    SpeedResult? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_speed_result(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1926,6 +3164,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ping_reply(PingReply self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.seq, serializer);
+    sse_encode_u_64(self.atMs, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.rttMs, serializer);
+    sse_encode_u_8(self.ttl, serializer);
+    sse_encode_String(self.address, serializer);
+    sse_encode_opt_box_autoadd_ping_stats(self.stats, serializer);
+  }
+
+  @protected
+  void sse_encode_ping_stats(PingStats self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.sent, serializer);
+    sse_encode_u_32(self.received, serializer);
+    sse_encode_u_32(self.lossPercent, serializer);
+    sse_encode_u_32(self.minMs, serializer);
+    sse_encode_u_32(self.avgMs, serializer);
+    sse_encode_u_32(self.maxMs, serializer);
+  }
+
+  @protected
   void sse_encode_platform_caps(PlatformCaps self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.os, serializer);
@@ -1933,6 +3193,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.rawIcmp, serializer);
     sse_encode_bool(self.savedProfiles, serializer);
     sse_encode_bool(self.tray, serializer);
+  }
+
+  @protected
+  void sse_encode_port_event(PortEvent self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_port_event_kind(self.kind, serializer);
+    sse_encode_u_16(self.port, serializer);
+    sse_encode_u_32(self.scanned, serializer);
+    sse_encode_u_32(self.total, serializer);
+    sse_encode_u_64(self.durationMs, serializer);
+  }
+
+  @protected
+  void sse_encode_port_event_kind(
+    PortEventKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -1974,6 +3253,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.rssi, serializer);
     sse_encode_u_32(self.rxRateKbps, serializer);
     sse_encode_u_32(self.txRateKbps, serializer);
+  }
+
+  @protected
+  void sse_encode_speed_event(SpeedEvent self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.phase, serializer);
+    sse_encode_f_64(self.mbps, serializer);
+    sse_encode_f_64(self.progress, serializer);
+    sse_encode_opt_box_autoadd_speed_result(self.result, serializer);
+  }
+
+  @protected
+  void sse_encode_speed_node(SpeedNode self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.downloadUrl, serializer);
+    sse_encode_String(self.uploadUrl, serializer);
+  }
+
+  @protected
+  void sse_encode_speed_result(SpeedResult self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.node, serializer);
+    sse_encode_u_32(self.pingMs, serializer);
+    sse_encode_f_64(self.downloadMbps, serializer);
+    sse_encode_f_64(self.uploadMbps, serializer);
+  }
+
+  @protected
+  void sse_encode_trace_hop(TraceHop self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_8(self.hop, serializer);
+    sse_encode_list_String(self.addresses, serializer);
+    sse_encode_list_opt_box_autoadd_u_32(self.rttsMs, serializer);
+    sse_encode_bool(self.reached, serializer);
+    sse_encode_bool(self.done, serializer);
   }
 
   @protected

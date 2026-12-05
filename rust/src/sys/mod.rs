@@ -99,6 +99,39 @@ pub fn ping_blocking(ip: Ipv4Addr, timeout_ms: u32) -> Option<u32> {
     platform::ping_blocking(ip, timeout_ms)
 }
 
+/// Result of one ICMP echo request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EchoReply {
+    pub rtt_ms: u32,
+    /// Time-to-live left on the reply, a hint about how far away it came
+    /// from.
+    pub ttl: u8,
+}
+
+/// Blocking ICMP echo with a chosen TTL; `None` when no reply came back in
+/// time.
+pub fn echo_blocking(ip: Ipv4Addr, timeout_ms: u32, ttl: u8) -> Option<EchoReply> {
+    platform::echo_blocking(ip, timeout_ms, ttl)
+}
+
+/// What an echo request sent with a low TTL brought back: the destination
+/// answered, or a router on the way reported dropping it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Probe {
+    /// The node that answered.
+    pub from: Ipv4Addr,
+    pub rtt_ms: u32,
+    pub ttl: u8,
+    /// The destination itself answered.
+    pub reached: bool,
+}
+
+/// Blocking ICMP echo with a chosen TTL that also accepts the routers on the
+/// way as answers; `None` when nothing came back in time.
+pub fn probe_blocking(ip: Ipv4Addr, timeout_ms: u32, ttl: u8) -> Option<Probe> {
+    platform::probe_blocking(ip, timeout_ms, ttl)
+}
+
 /// Blocking ARP resolution for one address; returns the MAC.
 pub fn arp_blocking(ip: Ipv4Addr) -> Option<[u8; 6]> {
     platform::arp_blocking(ip)

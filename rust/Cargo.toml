@@ -22,9 +22,14 @@ mdns-sd = "0.22.1"
 quick-xml = { version = "0.42.0", features = ["serialize"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-socket2 = "0.6.5"
+socket2 = { version = "0.6.5", features = ["all"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "macros", "time", "net", "io-util", "fs"] }
 tokio-util = "0.7.20"
+# HTTPS for the DNS-over-HTTPS lookup, the HTTP check and the speed test.
+# `ring` rather than aws-lc: it builds everywhere without cmake or nasm.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "json", "charset", "http2"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+bytes = "1"
 
 [profile.release]
 opt-level = "s"

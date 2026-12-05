@@ -26,6 +26,42 @@ class FakeApi extends RustLibApi {
   /// Signal samples delivered to whoever listens.
   final samples = StreamController<SignalSample>.broadcast();
 
+  /// Events of the next call of a tool stream, in order; a `null` script
+  /// leaves the stream open until [closeTool]. Keyed by call name.
+  final toolScripts = <String, List<Object>?>{};
+
+  /// Tool streams that are still open, by call name.
+  final heldTools = <String, StreamController<Object>>{};
+
+  /// What the last calls of the tools were asked to do, by call name.
+  final toolArgs = <String, Map<String, Object?>>{};
+
+  /// Returned by the DNS lookup; thrown instead when it is an error.
+  Object? dnsError;
+  List<DnsResult> dnsResults = [];
+  List<SpeedNode> speedNodes = [];
+
+  /// Starts the stream of the tool called [name]: scripted, or held open.
+  Stream<T> _tool<T>(String name, [Map<String, Object?>? args]) {
+    calls.add(name);
+    if (args != null) toolArgs[name] = args;
+    final script = toolScripts.remove(name);
+    if (script == null) {
+      final controller = StreamController<Object>();
+      heldTools[name] = controller;
+      return controller.stream.cast<T>();
+    }
+    return Stream<Object>.fromIterable(script).cast<T>();
+  }
+
+  /// Sends an event to a tool stream that is still open.
+  void emitTool(String name, Object event) => heldTools[name]?.add(event);
+
+  /// Ends a tool stream the way the core does when a run is over.
+  void closeTool(String name) {
+    unawaited(heldTools.remove(name)?.close());
+  }
+
   void emit(LanEvent event) {
     for (final scan in heldScans) {
       scan.add(event);
@@ -102,6 +138,65 @@ class FakeApi extends RustLibApi {
   @override
   Future<void> crateApiWifiWifiSignalStop() async =>
       calls.add('wifi-signal-stop');
+
+  @override
+  Stream<PingReply> crateApiToolsToolsPing({
+    required String host,
+    required int count,
+  }) => _tool('tools-ping', {'host': host, 'count': count});
+
+  @override
+  Future<void> crateApiToolsToolsPingStop() async =>
+      calls.add('tools-ping-stop');
+
+  @override
+  Stream<TraceHop> crateApiToolsToolsTraceroute({
+    required String host,
+    required int maxHops,
+  }) => _tool('tools-trace', {'host': host, 'maxHops': maxHops});
+
+  @override
+  Future<void> crateApiToolsToolsTraceStop() async =>
+      calls.add('tools-trace-stop');
+
+  @override
+  Stream<PortEvent> crateApiToolsToolsPortScan({
+    required String host,
+    required String ports,
+  }) => _tool('tools-ports', {'host': host, 'ports': ports});
+
+  @override
+  Future<void> crateApiToolsToolsPortScanStop() async =>
+      calls.add('tools-ports-stop');
+
+  @override
+  Future<List<DnsResult>> crateApiToolsToolsDnsQuery({
+    required String name,
+    required String rtype,
+    required List<String> servers,
+  }) async {
+    calls.add('tools-dns');
+    toolArgs['tools-dns'] = {'name': name, 'rtype': rtype, 'servers': servers};
+    if (dnsError case final error?) throw error;
+    return List.of(dnsResults);
+  }
+
+  @override
+  Future<List<SpeedNode>> crateApiToolsToolsSpeedNodes() async {
+    calls.add('tools-speed-nodes');
+    return List.of(speedNodes);
+  }
+
+  @override
+  Stream<SpeedEvent> crateApiToolsToolsSpeedTest({required int nodeIndex}) =>
+      _tool('tools-speed', {'nodeIndex': nodeIndex});
+
+  @override
+  Future<void> crateApiToolsToolsSpeedStop() async =>
+      calls.add('tools-speed-stop');
+
+  @override
+  Stream<DiagnoseEvent> crateApiToolsToolsDiagnose() => _tool('tools-diagnose');
 
   @override
   Future<void> crateApiLanLanCancel() async => calls.add('cancel');
@@ -321,3 +416,61 @@ SignalSample sampleOf(int atMs, int signal, {bool connected = true}) =>
       rxRateKbps: 866700,
       txRateKbps: 866700,
     );
+
+/// One ping reply; [rttMs] null when none came back.
+PingReply replyOf(int seq, int? rttMs, {int ttl = 64, PingStats? stats}) =>
+    PingReply(
+      seq: seq,
+      atMs: BigInt.from(seq * 1000),
+      rttMs: rttMs,
+      ttl: ttl,
+      address: '192.168.1.1',
+      stats: stats,
+    );
+
+/// One traceroute hop with a single address.
+TraceHop hopOf(int hop, String address, List<int?> rtts, {bool done = false}) =>
+    TraceHop(
+      hop: hop,
+      addresses: [address],
+      rttsMs: rtts,
+      reached: done,
+      done: done,
+    );
+
+/// A silent traceroute hop: nobody answered.
+TraceHop silentHop(int hop, {bool done = false}) => TraceHop(
+  hop: hop,
+  addresses: [],
+  rttsMs: [null, null, null],
+  reached: false,
+  done: done,
+);
+
+PortEvent portEvent(PortEventKind kind, int port, int scanned, int total) =>
+    PortEvent(
+      kind: kind,
+      port: port,
+      scanned: scanned,
+      total: total,
+      durationMs: BigInt.from(400),
+    );
+
+SpeedEvent speedEventOf(String phase, double mbps, double progress) =>
+    SpeedEvent(phase: phase, mbps: mbps, progress: progress, result: null);
+
+DiagnoseCheck checkOf(
+  String id,
+  String status, {
+  String advice = '',
+  String title = '',
+}) => DiagnoseCheck(
+  id: id,
+  title: title.isEmpty ? id : title,
+  status: status,
+  detail: '$id 的详情',
+  advice: advice,
+);
+
+DiagnoseEvent diagnoseDone(String summary) =>
+    DiagnoseEvent(done: true, summary: summary);

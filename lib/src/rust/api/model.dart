@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `from_key`, `key`, `label`
 
 /// How crowded one channel is.
@@ -136,6 +136,131 @@ enum DeviceType {
 
   static Future<DeviceType> default_() =>
       RustLib.instance.api.crateApiModelDeviceTypeDefault();
+}
+
+class DiagnoseCheck {
+  final String id;
+  final String title;
+
+  /// "ok", "warn" or "fail".
+  final String status;
+  final String detail;
+
+  /// What to do about it; empty when all is well.
+  final String advice;
+
+  const DiagnoseCheck({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.detail,
+    required this.advice,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      title.hashCode ^
+      status.hashCode ^
+      detail.hashCode ^
+      advice.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiagnoseCheck &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          status == other.status &&
+          detail == other.detail &&
+          advice == other.advice;
+}
+
+class DiagnoseEvent {
+  /// The check that just finished; `None` when the run only reports that
+  /// it ended.
+  final DiagnoseCheck? check;
+  final bool done;
+
+  /// One line verdict, set together with `done`.
+  final String summary;
+
+  const DiagnoseEvent({this.check, required this.done, required this.summary});
+
+  @override
+  int get hashCode => check.hashCode ^ done.hashCode ^ summary.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiagnoseEvent &&
+          runtimeType == other.runtimeType &&
+          check == other.check &&
+          done == other.done &&
+          summary == other.summary;
+}
+
+class DnsRecord {
+  final String name;
+
+  /// "A", "AAAA", "CNAME", "MX", "TXT", "PTR" or "SRV".
+  final String rtype;
+  final int ttl;
+  final String data;
+
+  const DnsRecord({
+    required this.name,
+    required this.rtype,
+    required this.ttl,
+    required this.data,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^ rtype.hashCode ^ ttl.hashCode ^ data.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DnsRecord &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          rtype == other.rtype &&
+          ttl == other.ttl &&
+          data == other.data;
+}
+
+/// What one DNS server answered.
+class DnsResult {
+  /// The server that was asked: an address, or "系统".
+  final String server;
+  final int? rttMs;
+  final List<DnsRecord> records;
+
+  /// Why nothing came back, when it did not.
+  final String? error;
+
+  const DnsResult({
+    required this.server,
+    this.rttMs,
+    required this.records,
+    this.error,
+  });
+
+  @override
+  int get hashCode =>
+      server.hashCode ^ rttMs.hashCode ^ records.hashCode ^ error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DnsResult &&
+          runtimeType == other.runtimeType &&
+          server == other.server &&
+          rttMs == other.rttMs &&
+          records == other.records &&
+          error == other.error;
 }
 
 /// A device as remembered between scans: what was discovered last time plus
@@ -395,6 +520,97 @@ class NetInterface {
           mac == other.mac;
 }
 
+/// One reply (or timeout) of a ping run.
+class PingReply {
+  /// 1-based.
+  final int seq;
+
+  /// Unix time in milliseconds.
+  final BigInt atMs;
+
+  /// `None` when the reply did not arrive in time.
+  final int? rttMs;
+  final int ttl;
+
+  /// The address the host resolved to.
+  final String address;
+
+  /// Set on the last reply of a run that was not interrupted.
+  final PingStats? stats;
+
+  const PingReply({
+    required this.seq,
+    required this.atMs,
+    this.rttMs,
+    required this.ttl,
+    required this.address,
+    this.stats,
+  });
+
+  @override
+  int get hashCode =>
+      seq.hashCode ^
+      atMs.hashCode ^
+      rttMs.hashCode ^
+      ttl.hashCode ^
+      address.hashCode ^
+      stats.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PingReply &&
+          runtimeType == other.runtimeType &&
+          seq == other.seq &&
+          atMs == other.atMs &&
+          rttMs == other.rttMs &&
+          ttl == other.ttl &&
+          address == other.address &&
+          stats == other.stats;
+}
+
+/// Statistics of a finished (or interrupted) ping run.
+class PingStats {
+  final int sent;
+  final int received;
+
+  /// Lost replies in percent, rounded down.
+  final int lossPercent;
+  final int minMs;
+  final int avgMs;
+  final int maxMs;
+
+  const PingStats({
+    required this.sent,
+    required this.received,
+    required this.lossPercent,
+    required this.minMs,
+    required this.avgMs,
+    required this.maxMs,
+  });
+
+  @override
+  int get hashCode =>
+      sent.hashCode ^
+      received.hashCode ^
+      lossPercent.hashCode ^
+      minMs.hashCode ^
+      avgMs.hashCode ^
+      maxMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PingStats &&
+          runtimeType == other.runtimeType &&
+          sent == other.sent &&
+          received == other.received &&
+          lossPercent == other.lossPercent &&
+          minMs == other.minMs &&
+          avgMs == other.avgMs &&
+          maxMs == other.maxMs;
+}
+
 /// What the running platform lets the Rust core do by itself. The UI hides or
 /// re-routes features the platform cannot deliver.
 class PlatformCaps {
@@ -442,6 +658,48 @@ class PlatformCaps {
           rawIcmp == other.rawIcmp &&
           savedProfiles == other.savedProfiles &&
           tray == other.tray;
+}
+
+class PortEvent {
+  final PortEventKind kind;
+  final int port;
+  final int scanned;
+  final int total;
+  final BigInt durationMs;
+
+  const PortEvent({
+    required this.kind,
+    required this.port,
+    required this.scanned,
+    required this.total,
+    required this.durationMs,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      port.hashCode ^
+      scanned.hashCode ^
+      total.hashCode ^
+      durationMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PortEvent &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          port == other.port &&
+          scanned == other.scanned &&
+          total == other.total &&
+          durationMs == other.durationMs;
+}
+
+enum PortEventKind {
+  /// A port that accepted a connection.
+  open,
+  progress,
+  done,
 }
 
 /// A network the system remembers, with its key when it can be read.
@@ -611,6 +869,142 @@ class SignalSample {
           rssi == other.rssi &&
           rxRateKbps == other.rxRateKbps &&
           txRateKbps == other.txRateKbps;
+}
+
+class SpeedEvent {
+  /// "ping", "download", "upload" or "done".
+  final String phase;
+
+  /// Speed over the last half second, in Mbit/s.
+  final double mbps;
+
+  /// Progress of the whole test, 0–1.
+  final double progress;
+
+  /// The outcome, on the "done" event only.
+  final SpeedResult? result;
+
+  const SpeedEvent({
+    required this.phase,
+    required this.mbps,
+    required this.progress,
+    this.result,
+  });
+
+  @override
+  int get hashCode =>
+      phase.hashCode ^ mbps.hashCode ^ progress.hashCode ^ result.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SpeedEvent &&
+          runtimeType == other.runtimeType &&
+          phase == other.phase &&
+          mbps == other.mbps &&
+          progress == other.progress &&
+          result == other.result;
+}
+
+class SpeedNode {
+  final String name;
+  final String downloadUrl;
+  final String uploadUrl;
+
+  const SpeedNode({
+    required this.name,
+    required this.downloadUrl,
+    required this.uploadUrl,
+  });
+
+  @override
+  int get hashCode => name.hashCode ^ downloadUrl.hashCode ^ uploadUrl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SpeedNode &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          downloadUrl == other.downloadUrl &&
+          uploadUrl == other.uploadUrl;
+}
+
+class SpeedResult {
+  final String node;
+  final int pingMs;
+  final double downloadMbps;
+  final double uploadMbps;
+
+  const SpeedResult({
+    required this.node,
+    required this.pingMs,
+    required this.downloadMbps,
+    required this.uploadMbps,
+  });
+
+  @override
+  int get hashCode =>
+      node.hashCode ^
+      pingMs.hashCode ^
+      downloadMbps.hashCode ^
+      uploadMbps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SpeedResult &&
+          runtimeType == other.runtimeType &&
+          node == other.node &&
+          pingMs == other.pingMs &&
+          downloadMbps == other.downloadMbps &&
+          uploadMbps == other.uploadMbps;
+}
+
+/// One hop of a traceroute.
+class TraceHop {
+  /// 1-based.
+  final int hop;
+
+  /// Addresses that answered for this hop, usually one; empty when none
+  /// did.
+  final List<String> addresses;
+
+  /// Round-trip time of each probe; `None` for a probe that timed out.
+  final List<int?> rttsMs;
+
+  /// The trace reached its destination on this hop.
+  final bool reached;
+
+  /// Last hop of the run.
+  final bool done;
+
+  const TraceHop({
+    required this.hop,
+    required this.addresses,
+    required this.rttsMs,
+    required this.reached,
+    required this.done,
+  });
+
+  @override
+  int get hashCode =>
+      hop.hashCode ^
+      addresses.hashCode ^
+      rttsMs.hashCode ^
+      reached.hashCode ^
+      done.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TraceHop &&
+          runtimeType == other.runtimeType &&
+          hop == other.hop &&
+          addresses == other.addresses &&
+          rttsMs == other.rttsMs &&
+          reached == other.reached &&
+          done == other.done;
 }
 
 /// The network the Wi-Fi adapter is connected to.

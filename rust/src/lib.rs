@@ -12,12 +12,14 @@
 //              port fingerprints, SSDP/mDNS, type inference
 //   sys      - native hooks per platform (IP Helper API on Windows)
 //   wifi     - the current connection, surrounding networks, saved profiles
+//   tools    - ping, traceroute, port scan, DNS, speed test, diagnosis
 //   store    - persisted aliases, groups, last-seen times, settings
 
 pub mod api;
 pub mod lan;
 pub mod store;
 pub mod sys;
+pub mod tools;
 pub mod wifi;
 
 mod frb_generated;

@@ -344,3 +344,132 @@ pub struct SavedProfile {
     /// `WIFI:` text for a QR code that joins the network.
     pub qr_payload: Option<String>,
 }
+
+/// Statistics of a finished (or interrupted) ping run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PingStats {
+    pub sent: u32,
+    pub received: u32,
+    /// Lost replies in percent, rounded down.
+    pub loss_percent: u32,
+    pub min_ms: u32,
+    pub avg_ms: u32,
+    pub max_ms: u32,
+}
+
+/// One reply (or timeout) of a ping run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PingReply {
+    /// 1-based.
+    pub seq: u32,
+    /// Unix time in milliseconds.
+    pub at_ms: u64,
+    /// `None` when the reply did not arrive in time.
+    pub rtt_ms: Option<u32>,
+    pub ttl: u8,
+    /// The address the host resolved to.
+    pub address: String,
+    /// Set on the last reply of a run that was not interrupted.
+    pub stats: Option<PingStats>,
+}
+
+/// One hop of a traceroute.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TraceHop {
+    /// 1-based.
+    pub hop: u8,
+    /// Addresses that answered for this hop, usually one; empty when none
+    /// did.
+    pub addresses: Vec<String>,
+    /// Round-trip time of each probe; `None` for a probe that timed out.
+    pub rtts_ms: Vec<Option<u32>>,
+    /// The trace reached its destination on this hop.
+    pub reached: bool,
+    /// Last hop of the run.
+    pub done: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PortEventKind {
+    /// A port that accepted a connection.
+    Open,
+    Progress,
+    Done,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PortEvent {
+    pub kind: PortEventKind,
+    pub port: u16,
+    pub scanned: u32,
+    pub total: u32,
+    pub duration_ms: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DnsRecord {
+    pub name: String,
+    /// "A", "AAAA", "CNAME", "MX", "TXT", "PTR" or "SRV".
+    pub rtype: String,
+    pub ttl: u32,
+    pub data: String,
+}
+
+/// What one DNS server answered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DnsResult {
+    /// The server that was asked: an address, or "系统".
+    pub server: String,
+    pub rtt_ms: Option<u32>,
+    pub records: Vec<DnsRecord>,
+    /// Why nothing came back, when it did not.
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpeedNode {
+    pub name: String,
+    pub download_url: String,
+    pub upload_url: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpeedEvent {
+    /// "ping", "download", "upload" or "done".
+    pub phase: String,
+    /// Speed over the last half second, in Mbit/s.
+    pub mbps: f64,
+    /// Progress of the whole test, 0–1.
+    pub progress: f64,
+    /// The outcome, on the "done" event only.
+    pub result: Option<SpeedResult>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpeedResult {
+    pub node: String,
+    pub ping_ms: u32,
+    pub download_mbps: f64,
+    pub upload_mbps: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiagnoseCheck {
+    pub id: String,
+    pub title: String,
+    /// "ok", "warn" or "fail".
+    pub status: String,
+    pub detail: String,
+    /// What to do about it; empty when all is well.
+    pub advice: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiagnoseEvent {
+    /// The check that just finished; `None` when the run only reports that
+    /// it ended.
+    pub check: Option<DiagnoseCheck>,
+    pub done: bool,
+    /// One line verdict, set together with `done`.
+    pub summary: String,
+}

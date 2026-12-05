@@ -8,14 +8,15 @@ use std::ptr::null_mut;
 use windows::Win32::Foundation::{ERROR_BUFFER_OVERFLOW, WIN32_ERROR};
 use windows::Win32::NetworkManagement::IpHelper::{
     FreeMibTable, GetAdaptersAddresses, GetIpForwardTable2, GetIpNetTable2, IcmpCloseHandle,
-    IcmpCreateFile, IcmpSendEcho, SendARP, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER,
-    GAA_FLAG_SKIP_MULTICAST, ICMP_ECHO_REPLY, IP_ADAPTER_ADDRESSES_LH, MIB_IPFORWARD_TABLE2,
-    MIB_IPNET_TABLE2,
+    IcmpCreateFile, IcmpSendEcho, SendARP, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_MULTICAST,
+    ICMP_ECHO_REPLY, IP_ADAPTER_ADDRESSES_LH, IP_DEST_HOST_UNREACHABLE, IP_DEST_NET_UNREACHABLE,
+    IP_DEST_PORT_UNREACHABLE, IP_DEST_PROT_UNREACHABLE, IP_OPTION_INFORMATION, IP_SUCCESS,
+    IP_TTL_EXPIRED_REASSEM, IP_TTL_EXPIRED_TRANSIT, MIB_IPFORWARD_TABLE2, MIB_IPNET_TABLE2,
 };
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows::Win32::Networking::WinSock::{AF_INET, AF_UNSPEC, SOCKADDR, SOCKADDR_IN};
 
-use super::{LocalNet, Neighbor, NeighborState};
+use super::{EchoReply, LocalNet, Neighbor, NeighborState, Probe};
 
 // IANA ifType values; the windows crate does not name them.
 const IF_TYPE_IEEE80211: u32 = 71;
@@ -40,7 +41,7 @@ fn ipaddr_u32(ip: Ipv4Addr) -> u32 {
 /// each adapter row to `visit` before the buffer is freed. Returns the Win32
 /// error code when the call keeps failing.
 unsafe fn with_adapters(mut visit: impl FnMut(&IP_ADAPTER_ADDRESSES_LH)) -> Result<(), u32> {
-    let flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    let flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST;
     let mut size: u32 = 0;
     let mut err: u32 = GetAdaptersAddresses(AF_UNSPEC.0 as u32, flags, None, None, &mut size);
     for _ in 0..3 {
@@ -200,19 +201,31 @@ pub fn neighbors() -> Vec<Neighbor> {
 }
 
 pub fn ping_blocking(ip: Ipv4Addr, timeout_ms: u32) -> Option<u32> {
+    echo_blocking(ip, timeout_ms, 64).map(|reply| reply.rtt_ms)
+}
+
+/// One `IcmpSendEcho` call, blocking for at most `timeout_ms`.
+fn send_echo(ip: Ipv4Addr, timeout_ms: u32, ttl: u8) -> Option<(u32, u32, u32, u8)> {
     unsafe {
         let handle = IcmpCreateFile().ok()?;
         let data = [0xABu8; 32];
         // One reply slot is sizeof(ICMP_ECHO_REPLY) + 8 bytes of ICMP data.
         let slot = std::mem::size_of::<ICMP_ECHO_REPLY>() + 8;
         let mut buf = vec![0u8; slot * 2 + data.len()];
+        let options = IP_OPTION_INFORMATION {
+            Ttl: ttl,
+            Tos: 0,
+            Flags: 0,
+            OptionsSize: 0,
+            OptionsData: null_mut(),
+        };
         let sent = std::time::Instant::now();
         let n = IcmpSendEcho(
             handle,
             ipaddr_u32(ip),
             data.as_ptr() as *const c_void,
             data.len() as u16,
-            None,
+            Some(&options),
             buf.as_mut_ptr() as *mut c_void,
             buf.len() as u32,
             timeout_ms,
@@ -221,19 +234,52 @@ pub fn ping_blocking(ip: Ipv4Addr, timeout_ms: u32) -> Option<u32> {
         if n == 0 {
             return None;
         }
-        // IP_SUCCESS == 0; anything else is "no echo reply".
         let reply = &*(buf.as_ptr() as *const ICMP_ECHO_REPLY);
-        if reply.Status != 0 {
-            return None;
-        }
         // Some drivers report 0; fall back to the measured time so the value
         // is never a fake "0 ms".
-        Some(if reply.RoundTripTime == 0 {
+        let rtt_ms = if reply.RoundTripTime == 0 {
             sent.elapsed().as_millis().min(u128::from(u32::MAX)) as u32
         } else {
             reply.RoundTripTime
-        })
+        };
+        Some((reply.Status, reply.Address, rtt_ms, reply.Options.Ttl))
     }
+}
+
+pub fn echo_blocking(ip: Ipv4Addr, timeout_ms: u32, ttl: u8) -> Option<EchoReply> {
+    probe_blocking(ip, timeout_ms, ttl)
+        .filter(|probe| probe.reached)
+        .map(|probe| EchoReply {
+            rtt_ms: probe.rtt_ms,
+            ttl: probe.ttl,
+        })
+}
+
+pub fn probe_blocking(ip: Ipv4Addr, timeout_ms: u32, ttl: u8) -> Option<Probe> {
+    let (status, address, rtt_ms, ttl) = send_echo(ip, timeout_ms, ttl)?;
+    let reached = status == IP_SUCCESS;
+    // An unreachable report names its reporter in `Address`, like a router
+    // dropping the probe for lack of TTL does.
+    let answered = reached
+        || matches!(
+            status,
+            IP_TTL_EXPIRED_TRANSIT
+                | IP_TTL_EXPIRED_REASSEM
+                | IP_DEST_NET_UNREACHABLE
+                | IP_DEST_HOST_UNREACHABLE
+                | IP_DEST_PROT_UNREACHABLE
+                | IP_DEST_PORT_UNREACHABLE
+        );
+    answered.then(|| Probe {
+        from: if reached {
+            ip
+        } else {
+            Ipv4Addr::from(address.to_ne_bytes())
+        },
+        rtt_ms,
+        ttl,
+        reached,
+    })
 }
 
 pub fn arp_blocking(ip: Ipv4Addr) -> Option<[u8; 6]> {

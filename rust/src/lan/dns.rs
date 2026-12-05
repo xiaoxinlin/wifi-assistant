@@ -89,7 +89,11 @@ pub fn decode_name(buf: &[u8], start: usize) -> Result<(String, usize), &'static
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Answer {
+    /// Owner name of the record.
+    pub name: String,
     pub rtype: u16,
+    /// Seconds the record may be cached.
+    pub ttl: u32,
     /// Record data rendered as text: a name, an address, or TXT content.
     pub data: String,
 }
@@ -160,15 +164,18 @@ pub fn decode_answers(buf: &[u8], want_id: u16) -> Result<Vec<Answer>, &'static 
     }
     let mut out = Vec::with_capacity(answers);
     for _ in 0..answers {
-        let (_, next) = decode_name(buf, pos)?;
+        let (name, next) = decode_name(buf, pos)?;
         pos = next;
         let header = buf.get(pos..pos + 10).ok_or("truncated record")?;
         let rtype = u16::from_be_bytes([header[0], header[1]]);
+        let ttl = u32::from_be_bytes([header[4], header[5], header[6], header[7]]);
         let rdlen = usize::from(u16::from_be_bytes([header[8], header[9]]));
         pos += 10;
         let rdata = buf.get(pos..pos + rdlen).ok_or("truncated rdata")?;
         out.push(Answer {
+            name,
             rtype,
+            ttl,
             data: render_rdata(rtype, buf, rdata)?,
         });
         pos += rdlen;
@@ -249,13 +256,9 @@ mod tests {
     fn decodes_ptr_answer_with_compressed_name() {
         let buf = ptr_response(0xBEEF);
         let answers = decode_answers(&buf, 0xBEEF).unwrap();
-        assert_eq!(
-            answers,
-            vec![Answer {
-                rtype: TYPE_PTR,
-                data: "host.example".to_owned()
-            }]
-        );
+        let answer = &answers[0];
+        assert_eq!(answer.rtype, TYPE_PTR);
+        assert_eq!(answer.data, "host.example");
     }
 
     #[test]
@@ -291,5 +294,10 @@ mod tests {
         let answers = decode_answers(&buf, 7).unwrap();
         assert_eq!(answers[0].data, "192.168.1.10");
         assert_eq!(answers[1].data, "hello");
+        assert_eq!(
+            answers[0].name, "x.example",
+            "owner name follows the pointer"
+        );
+        assert_eq!(answers[0].ttl, 60);
     }
 }

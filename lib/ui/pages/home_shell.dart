@@ -7,8 +7,8 @@ import '../../core/network_controller.dart';
 import '../../core/runtime.dart';
 import 'devices_page.dart';
 import 'network_page.dart';
-import 'placeholder_page.dart';
 import 'settings_page.dart';
+import 'tools_page.dart';
 
 class _Destination {
   const _Destination({required this.icon, required this.label});
@@ -102,7 +102,7 @@ class _HomeShellState extends State<HomeShell> {
     final pages = [
       DevicesPage(runtime: widget.runtime, devices: _devices),
       NetworkPage(network: _network),
-      const PlaceholderPage(title: '工具', subtitle: 'Ping、路由追踪、端口扫描、DNS、测速、诊断'),
+      const ToolsPage(),
       SettingsPage(runtime: widget.runtime),
     ];
     return LayoutBuilder(
