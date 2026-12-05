@@ -54,7 +54,7 @@ jobs:
         run: cargo test --manifest-path rust/Cargo.toml --locked
 
       - name: Resolve Dart dependencies
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get # 锁文件是本机镜像(pub.flutter-io.cn)生成的，CI 用 pub.dev，enforce 会因 URL 差异失败
 
       - name: Dart analysis
         run: flutter analyze
@@ -135,7 +135,7 @@ jobs:
           printf 'ANDROID_NDK_HOME=%s/ndk/%s\n' "$ANDROID_HOME" "$NDK_VERSION" >> "$GITHUB_ENV"
 
       - name: Resolve Dart dependencies
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get # 锁文件是本机镜像(pub.flutter-io.cn)生成的，CI 用 pub.dev，enforce 会因 URL 差异失败
 
       - name: Compile the Rust core for Android (arm64-v8a + armeabi-v7a)
         run: bash scripts/build_rust_backend.sh
@@ -181,7 +181,7 @@ jobs:
           cache: true
 
       - name: Resolve Dart dependencies
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get # 锁文件是本机镜像(pub.flutter-io.cn)生成的，CI 用 pub.dev，enforce 会因 URL 差异失败
 
       # windows/CMakeLists.txt runs cargo build --release and installs
       # wifi_core.dll next to the executable as part of the build.
