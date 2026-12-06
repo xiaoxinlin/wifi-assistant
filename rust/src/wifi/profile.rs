@@ -128,6 +128,78 @@ pub fn qr_payload(ssid: &str, key: Option<&str>, auth: &str, hidden: bool) -> Op
     ))
 }
 
+/// Checks what joining a network takes: a name of at most 32 bytes, and
+/// either no password (an open network), a WPA passphrase, or a key given
+/// as 64 hex digits.
+pub fn check_join(ssid: &str, password: &str) -> Result<(), String> {
+    if ssid.is_empty() {
+        return Err("网络名不能为空".to_owned());
+    }
+    if ssid.len() > 32 {
+        return Err("网络名最多 32 个字节".to_owned());
+    }
+    if password.is_empty() {
+        return Ok(());
+    }
+    let passphrase =
+        (8..=63).contains(&password.len()) && password.bytes().all(|b| (0x20..=0x7E).contains(&b));
+    let raw_key = password.len() == 64 && password.bytes().all(|b| b.is_ascii_hexdigit());
+    if passphrase || raw_key {
+        Ok(())
+    } else {
+        Err("密码应是 8 到 63 个字符".to_owned())
+    }
+}
+
+/// `&`, `<`, `>` and the quotes, as a profile document spells them.
+fn xml_escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+}
+
+/// The profile document that joins `ssid` with `password`, as the WLAN
+/// service writes it when the password is typed in: WPA2 with AES, or an
+/// open network when there is no password. `Err` says what is wrong with
+/// the input.
+pub fn join_xml(ssid: &str, password: &str, hidden: bool) -> Result<String, String> {
+    check_join(ssid, password)?;
+    let (auth, cipher, key) = if password.is_empty() {
+        ("open", "none", String::new())
+    } else {
+        (
+            "WPA2PSK",
+            "AES",
+            format!(
+                "\n    <sharedKey><keyType>passPhrase</keyType><protected>false</protected>\
+                 <keyMaterial>{}</keyMaterial></sharedKey>",
+                xml_escape(password)
+            ),
+        )
+    };
+    let broadcast = if hidden {
+        "<nonBroadcast>true</nonBroadcast>"
+    } else {
+        ""
+    };
+    let name = xml_escape(ssid);
+    Ok(format!(
+        "\
+<?xml version=\"1.0\"?>
+<WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\">
+  <name>{name}</name>
+  <SSIDConfig><SSID><name>{name}</name></SSID>{broadcast}</SSIDConfig>
+  <connectionType>ESS</connectionType>
+  <connectionMode>auto</connectionMode>
+  <MSM><security>
+    <authEncryption><authentication>{auth}</authentication><encryption>{cipher}</encryption><useOneX>false</useOneX></authEncryption>{key}
+  </security></MSM>
+</WLANProfile>"
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -218,6 +290,39 @@ mod tests {
         assert_eq!(
             qr_payload("old", Some("12345"), "sharedKey", false).unwrap(),
             "WIFI:T:WEP;S:old;P:12345;;"
+        );
+    }
+
+    #[test]
+    fn a_joined_network_is_written_like_a_typed_in_one() {
+        let xml = join_xml("Guest", "", false).unwrap();
+        let open = parse(&xml);
+        assert_eq!((open.auth.as_str(), open.cipher.as_str()), ("open", "none"));
+        assert!(open.key.is_none() && !open.hidden && !open.enterprise);
+        assert!(xml.contains("<name>Guest</name>"));
+
+        let xml = join_xml("a&b <c>", "p<w>&s\"s", true).unwrap();
+        let secured = parse(&xml);
+        assert_eq!(secured.key.as_deref(), Some(r#"p<w>&s"s"#));
+        assert_eq!(secured.auth, "WPA2PSK");
+        assert!(secured.hidden);
+        assert_eq!(element(&xml, "name"), Some("a&amp;b &lt;c&gt;"));
+    }
+
+    #[test]
+    fn what_cannot_be_joined_says_why() {
+        assert!(join_xml("", "password", false)
+            .unwrap_err()
+            .contains("网络名"));
+        assert!(join_xml(&"n".repeat(33), "", false).is_err());
+        assert!(join_xml("n".repeat(32).as_str(), "", false).is_ok());
+        let short = join_xml("Guest", "short", false).unwrap_err();
+        assert!(short.contains("8 到 63"), "{short}");
+        assert!(join_xml("Guest", "密 码 1234", false).is_err(), "not ASCII");
+        assert!(join_xml("Guest", &"g".repeat(64), false).is_err());
+        assert!(
+            join_xml("Guest", &"f".repeat(64), false).is_ok(),
+            "a raw key"
         );
     }
 }

@@ -65,21 +65,6 @@ async fn main() {
             .unwrap();
             println!("in {} ms", started.elapsed().as_millis());
         }
-        Some("ttl-probe") => {
-            let target = wifi_core::tools::resolve_ipv4(args.get(1).expect("host")).unwrap();
-            let ttl: u8 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
-            let started = std::time::Instant::now();
-            let probe = wifi_core::sys::probe_blocking(target, 1500, ttl);
-            println!(
-                "ttl={ttl} -> {:?} in {} ms",
-                probe.map(|p| (p.from.to_string(), p.rtt_ms, p.reached)),
-                started.elapsed().as_millis()
-            );
-        }
-        #[cfg(windows)]
-        Some("trace-dump") => {
-            dump_tracert(args.get(1).expect("host"));
-        }
         Some("ports") => {
             let ip = wifi_core::tools::resolve_ip(args.get(1).expect("host")).unwrap();
             let ports = portscan::parse_ports(args.get(2).map_or("top", |s| s)).unwrap();
@@ -172,25 +157,4 @@ async fn main() {
         }
         _ => eprintln!("usage: net_tools <ping|trace|ports|dns|diagnose|speed> …"),
     }
-}
-
-/// Prints what `tracert` writes when its output is piped, line by line.
-#[cfg(windows)]
-fn dump_tracert(target: &str) {
-    use std::io::{BufRead, BufReader};
-    use std::os::windows::process::CommandExt;
-    use std::process::{Command, Stdio};
-    let command = format!("chcp 65001 >nul & tracert -d -h 3 -w 600 {target}");
-    let mut child = Command::new("cmd")
-        .args(["/c", &command])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .creation_flags(0x0800_0000)
-        .spawn()
-        .unwrap();
-    let stdout = child.stdout.take().unwrap();
-    for line in BufReader::new(stdout).lines() {
-        println!("{:?}", line.unwrap());
-    }
-    child.wait().unwrap();
 }

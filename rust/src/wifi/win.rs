@@ -9,14 +9,15 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use windows::core::{GUID, PCWSTR, PWSTR};
-use windows::Win32::Foundation::HANDLE;
+use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, HANDLE};
 use windows::Win32::NetworkManagement::WiFi::{
     dot11_BSS_type_any, dot11_phy_type_eht, dot11_phy_type_erp, dot11_phy_type_he,
     dot11_phy_type_hrdsss, dot11_phy_type_ht, dot11_phy_type_ofdm, dot11_phy_type_vht,
-    wlan_interface_state_connected, wlan_intf_opcode_channel_number,
-    wlan_intf_opcode_current_connection, WlanCloseHandle, WlanEnumInterfaces, WlanFreeMemory,
-    WlanGetAvailableNetworkList, WlanGetNetworkBssList, WlanGetProfile, WlanGetProfileList,
-    WlanOpenHandle, WlanQueryInterface, WlanScan, DOT11_AUTH_ALGORITHM, DOT11_AUTH_ALGO_80211_OPEN,
+    wlan_connection_mode_profile, wlan_interface_state_connected, wlan_intf_opcode_channel_number,
+    wlan_intf_opcode_current_connection, WlanCloseHandle, WlanConnect, WlanDeleteProfile,
+    WlanEnumInterfaces, WlanFreeMemory, WlanGetAvailableNetworkList, WlanGetNetworkBssList,
+    WlanGetProfile, WlanGetProfileList, WlanOpenHandle, WlanQueryInterface, WlanScan,
+    WlanSetProfile, DOT11_AUTH_ALGORITHM, DOT11_AUTH_ALGO_80211_OPEN,
     DOT11_AUTH_ALGO_80211_SHARED_KEY, DOT11_AUTH_ALGO_OWE, DOT11_AUTH_ALGO_RSNA,
     DOT11_AUTH_ALGO_RSNA_PSK, DOT11_AUTH_ALGO_WPA, DOT11_AUTH_ALGO_WPA3, DOT11_AUTH_ALGO_WPA3_ENT,
     DOT11_AUTH_ALGO_WPA3_ENT_192, DOT11_AUTH_ALGO_WPA3_SAE, DOT11_AUTH_ALGO_WPA_PSK,
@@ -25,8 +26,8 @@ use windows::Win32::NetworkManagement::WiFi::{
     DOT11_CIPHER_ALGO_TKIP, DOT11_CIPHER_ALGO_WEP, DOT11_CIPHER_ALGO_WEP104,
     DOT11_CIPHER_ALGO_WEP40, DOT11_PHY_TYPE, DOT11_SSID, WLAN_AVAILABLE_NETWORK_HAS_PROFILE,
     WLAN_AVAILABLE_NETWORK_LIST, WLAN_BSS_LIST, WLAN_CONNECTION_ATTRIBUTES,
-    WLAN_INTERFACE_INFO_LIST, WLAN_INTF_OPCODE, WLAN_PROFILE_GET_PLAINTEXT_KEY,
-    WLAN_PROFILE_INFO_LIST,
+    WLAN_CONNECTION_PARAMETERS, WLAN_INTERFACE_INFO_LIST, WLAN_INTF_OPCODE,
+    WLAN_PROFILE_GET_PLAINTEXT_KEY, WLAN_PROFILE_INFO_LIST, WLAN_PROFILE_USER,
 };
 
 use crate::api::model::{SavedProfile, ScanResult, SignalSample, WifiConnection, WlanNetwork};
@@ -322,6 +323,74 @@ impl Wlan {
         }
         Some(text)
     }
+
+    /// The network the adapter is on; `None` while it is on none.
+    unsafe fn current_ssid(&self, guid: &GUID) -> Option<String> {
+        let attrs: *mut WLAN_CONNECTION_ATTRIBUTES =
+            self.query(guid, wlan_intf_opcode_current_connection).ok()?;
+        let c = &*attrs;
+        let on = c.isState.0 == wlan_interface_state_connected.0;
+        let name = on.then(|| ssid(&c.wlanAssociationAttributes.dot11Ssid));
+        WlanFreeMemory(attrs as *const c_void);
+        name
+    }
+
+    /// Saves `xml` as a profile, over one of the same name. A standard user
+    /// may be refused a profile for every account, and then keeps it to
+    /// their own.
+    unsafe fn save_profile(&self, guid: &GUID, xml: &str) -> Result<(), String> {
+        let units: Vec<u16> = xml.encode_utf16().chain(std::iter::once(0)).collect();
+        let mut reason = 0u32;
+        let mut rc = WlanSetProfile(
+            self.0,
+            guid,
+            0,
+            PCWSTR(units.as_ptr()),
+            PCWSTR::null(),
+            true,
+            None,
+            &mut reason,
+        );
+        if rc == ERROR_ACCESS_DENIED.0 {
+            reason = 0;
+            rc = WlanSetProfile(
+                self.0,
+                guid,
+                WLAN_PROFILE_USER,
+                PCWSTR(units.as_ptr()),
+                PCWSTR::null(),
+                true,
+                None,
+                &mut reason,
+            );
+        }
+        if rc == 0 {
+            Ok(())
+        } else if reason != 0 {
+            Err(format!("系统不接受这份网络配置（原因 {reason:#x}）"))
+        } else {
+            Err(wlan_error(rc))
+        }
+    }
+
+    /// Asks the service to join the network of the profile called `name`.
+    unsafe fn connect(&self, guid: &GUID, name: &str) -> Result<(), String> {
+        let units: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+        let parameters = WLAN_CONNECTION_PARAMETERS {
+            wlanConnectionMode: wlan_connection_mode_profile,
+            strProfile: PCWSTR(units.as_ptr()),
+            pDot11Ssid: null_mut(),
+            pDesiredBssidList: null_mut(),
+            dot11BssType: dot11_BSS_type_any,
+            dwFlags: 0,
+        };
+        let rc = WlanConnect(self.0, guid, &parameters, None);
+        if rc == 0 {
+            Ok(())
+        } else {
+            Err(wlan_error(rc))
+        }
+    }
 }
 
 impl Drop for Wlan {
@@ -512,4 +581,83 @@ pub fn saved_profiles() -> Result<Vec<SavedProfile>, String> {
         }
     }
     Ok(out)
+}
+
+/// Joins `ssid`: saves a profile with the key, unless the system already
+/// keeps one that says the same, then connects. Returns once the adapter is
+/// on the network, or says why not. Blocking: the service takes a few
+/// seconds.
+pub fn join(ssid: &str, password: &str, hidden: bool) -> Result<(), String> {
+    let xml = profile::join_xml(ssid, password, hidden)?;
+    let wlan = Wlan::open()?;
+    let (guid, _) = wlan.adapter()?;
+    // SAFETY: the calls only use what lives as long as this function.
+    unsafe {
+        // A saved profile with this key knows better than the document
+        // written here: it may say WPA3 where this one would say WPA2.
+        let saved = wlan.profile_xml(&guid, ssid);
+        let kept = saved.is_some_and(|saved| says_the_same(&saved, password));
+        if !kept {
+            wlan.save_profile(&guid, &xml)?;
+        }
+        if wlan.current_ssid(&guid).as_deref() != Some(ssid) {
+            wlan.connect(&guid, ssid)?;
+        }
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while Instant::now() < deadline {
+            if wlan.current_ssid(&guid).as_deref() == Some(ssid) {
+                return Ok(());
+            }
+            thread::sleep(Duration::from_millis(400));
+        }
+    }
+    Err("20 秒内没有连上：请确认密码正确、信号可用".to_owned())
+}
+
+/// Whether the saved profile document joins the network with this password.
+fn says_the_same(saved: &str, password: &str) -> bool {
+    let p = profile::parse(saved);
+    match p.key {
+        // Open on both sides.
+        None => password.is_empty(),
+        Some(key) => key == password,
+    }
+}
+
+/// Makes the system forget `ssid`. `Err` when there was nothing to forget.
+pub fn forget(ssid: &str) -> Result<(), String> {
+    let wlan = Wlan::open()?;
+    let (guid, _) = wlan.adapter()?;
+    let units: Vec<u16> = ssid.encode_utf16().chain(std::iter::once(0)).collect();
+    // SAFETY: plain out-parameters.
+    unsafe {
+        let rc = WlanDeleteProfile(wlan.0, &guid, PCWSTR(units.as_ptr()), None);
+        if rc == 0 {
+            Ok(())
+        } else {
+            Err(wlan_error(rc))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::says_the_same;
+
+    #[test]
+    fn a_saved_profile_is_kept_only_when_it_says_the_same() {
+        let saved = |auth: &str, key: &str| {
+            format!(
+                "<authEncryption><authentication>{auth}</authentication><useOneX>false</useOneX></authEncryption>\
+                 <sharedKey><keyMaterial>{key}</keyMaterial></sharedKey>"
+            )
+        };
+        assert!(says_the_same(&saved("WPA2PSK", "secret12"), "secret12"));
+        assert!(!says_the_same(&saved("WPA2PSK", "secret12"), "other-key"));
+        assert!(!says_the_same(&saved("WPA2PSK", "secret12"), ""));
+        // An open network has no key to compare.
+        let open = "<authentication>open</authentication><encryption>none</encryption>";
+        assert!(says_the_same(open, ""));
+        assert!(!says_the_same(open, "secret12"));
+    }
 }

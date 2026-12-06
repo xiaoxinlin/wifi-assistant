@@ -37,6 +37,17 @@ String bandLabel(String band) => switch (band) {
 /// PHY name as the standard spells it: "ac" -> "802.11ac".
 String phyLabel(String phy) => phy.isEmpty ? '未知' : '802.11$phy';
 
+/// How a join QR code spells its security, in words.
+String authLabel(String auth) => switch (auth.toLowerCase()) {
+  'nopass' || 'open' => '开放网络',
+  'wep' || 'sharedkey' => 'WEP',
+  'sae' || 'wpa3' => 'WPA3',
+  'wpa2' => 'WPA2',
+  'owe' => 'OWE',
+  'wpa' || 'psk' => 'WPA/WPA2',
+  _ => auth,
+};
+
 /// "5 GHz · 信道 153 (5715 MHz)".
 String channelLabel(WifiConnection connection) {
   final frequency = connection.frequencyKhz;

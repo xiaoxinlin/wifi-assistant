@@ -16,4 +16,4 @@ mod stub;
 use stub as platform;
 
 pub use channels::{channel_from_khz, channel_to_khz, quality_from_rssi, rssi_from_quality};
-pub use platform::{connection, sample, saved_profiles, scan};
+pub use platform::{connection, forget, join, sample, saved_profiles, scan};

@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `from_key`, `key`, `label`
 
 /// How crowded one channel is.
@@ -761,6 +761,27 @@ class PresenceEvent {
 /// A device came online or went offline.
 enum PresenceKind { online, offline }
 
+/// One QR code read from a picture.
+class QrReading {
+  final String payload;
+
+  /// Set when the code is a `WIFI:` one.
+  final WifiQr? wifi;
+
+  const QrReading({required this.payload, this.wifi});
+
+  @override
+  int get hashCode => payload.hashCode ^ wifi.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is QrReading &&
+          runtimeType == other.runtimeType &&
+          payload == other.payload &&
+          wifi == other.wifi;
+}
+
 /// A network the system remembers, with its key when it can be read.
 class SavedProfile {
   final String ssid;
@@ -1066,6 +1087,143 @@ class TraceHop {
           done == other.done;
 }
 
+/// What became of files offered to the share.
+class TransferAdd {
+  final List<TransferFile> added;
+
+  /// Paths that could not be offered, each with its reason.
+  final List<String> rejected;
+
+  const TransferAdd({required this.added, required this.rejected});
+
+  @override
+  int get hashCode => added.hashCode ^ rejected.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransferAdd &&
+          runtimeType == other.runtimeType &&
+          added == other.added &&
+          rejected == other.rejected;
+}
+
+enum TransferDirection {
+  /// This machine sends.
+  send,
+
+  /// This machine receives.
+  receive,
+}
+
+/// A file is moving, or has stopped moving; or text arrived.
+class TransferEvent {
+  final TransferDirection direction;
+  final TransferKind kind;
+
+  /// The file's name; for [TransferKind::Note], the text itself.
+  final String name;
+
+  /// Bytes moved so far.
+  final BigInt bytes;
+
+  /// The file's size; `0` for an upload whose size is not known.
+  final BigInt total;
+
+  const TransferEvent({
+    required this.direction,
+    required this.kind,
+    required this.name,
+    required this.bytes,
+    required this.total,
+  });
+
+  @override
+  int get hashCode =>
+      direction.hashCode ^
+      kind.hashCode ^
+      name.hashCode ^
+      bytes.hashCode ^
+      total.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransferEvent &&
+          runtimeType == other.runtimeType &&
+          direction == other.direction &&
+          kind == other.kind &&
+          name == other.name &&
+          bytes == other.bytes &&
+          total == other.total;
+}
+
+/// A file offered in the LAN share.
+class TransferFile {
+  /// Tells files apart while the share runs; not reused.
+  final int id;
+  final String path;
+  final String name;
+  final BigInt size;
+
+  const TransferFile({
+    required this.id,
+    required this.path,
+    required this.name,
+    required this.size,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ path.hashCode ^ name.hashCode ^ size.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransferFile &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          path == other.path &&
+          name == other.name &&
+          size == other.size;
+}
+
+/// The LAN share as it runs.
+class TransferInfo {
+  /// What phones open: `http://<LAN address>:<port>/s/<secret>`.
+  final String url;
+  final String receiveDir;
+  final List<TransferFile> files;
+
+  const TransferInfo({
+    required this.url,
+    required this.receiveDir,
+    required this.files,
+  });
+
+  @override
+  int get hashCode => url.hashCode ^ receiveDir.hashCode ^ files.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransferInfo &&
+          runtimeType == other.runtimeType &&
+          url == other.url &&
+          receiveDir == other.receiveDir &&
+          files == other.files;
+}
+
+enum TransferKind {
+  started,
+  progress,
+  done,
+  failed,
+
+  /// Not a file: the other side sent a piece of text.
+  note,
+}
+
 /// What the user asked for through the tray icon.
 enum TrayEvent {
   /// Bring the window back.
@@ -1247,6 +1405,39 @@ class WifiConnection {
           auth == other.auth &&
           cipher == other.cipher &&
           profile == other.profile;
+}
+
+/// What a `WIFI:` QR code says about joining a network.
+class WifiQr {
+  final String ssid;
+
+  /// As the code spells it: "WPA", "WEP", "nopass", ...
+  final String auth;
+
+  /// Empty for open networks.
+  final String password;
+  final bool hidden;
+
+  const WifiQr({
+    required this.ssid,
+    required this.auth,
+    required this.password,
+    required this.hidden,
+  });
+
+  @override
+  int get hashCode =>
+      ssid.hashCode ^ auth.hashCode ^ password.hashCode ^ hidden.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WifiQr &&
+          runtimeType == other.runtimeType &&
+          ssid == other.ssid &&
+          auth == other.auth &&
+          password == other.password &&
+          hidden == other.hidden;
 }
 
 /// One access point a scan saw.

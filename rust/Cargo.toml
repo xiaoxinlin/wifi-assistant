@@ -14,31 +14,45 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 
 [dependencies]
+# The web server behind LAN file sharing. Only request parsing and multipart
+# are taken from it; the pages are plain strings.
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio", "multipart"] }
+bytes = "1"
 # The Rust crate, the Dart package and the codegen binary must all be the same
 # version; see scripts/build_rust_backend.sh and .github/workflows/build.yml.
 flutter_rust_bridge = "=2.13.0"
 futures-util = "0.3.34"
+# Random bytes for the secret in a share link.
+getrandom = "0.2"
+# Reading QR codes out of pictures (phone photos of a `WIFI:` code).
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "bmp"] }
 mdns-sd = "0.22.1"
 quick-xml = { version = "0.42.0", features = ["serialize"] }
+# HTTPS for the DNS-over-HTTPS lookup, the HTTP check and the speed test.
+# `ring` rather than aws-lc: it builds everywhere without cmake or nasm.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "json", "charset", "http2"] }
+rqrr = "0.11.0"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 socket2 = { version = "0.6.5", features = ["all"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "macros", "time", "net", "io-util", "fs"] }
 tokio-util = "0.7.20"
-# HTTPS for the DNS-over-HTTPS lookup, the HTTP check and the speed test.
-# `ring` rather than aws-lc: it builds everywhere without cmake or nasm.
-reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "json", "charset", "http2"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
-bytes = "1"
+
+[dev-dependencies]
+# Making the pictures the QR reader is tested on.
+qrcode = "0.15.0"
+
+[target."cfg(windows)".dependencies]
+windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_WiFi", "Win32_Networking_WinSock", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader",
+            "Win32_System_Com", "Win32_System_Threading", "Win32_Graphics_Gdi", "Win32_UI_Shell_Common",
+            # Reading a picture off the clipboard.
+            "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole"] }
+# NOTE: panics must unwind. flutter_rust_bridge turns a caught panic into a
+# typed error on the Dart side; `panic = "abort"` would kill the whole app.
 
 [profile.release]
 opt-level = "s"
 lto = true
 codegen-units = 1
 strip = true
-
-[target."cfg(windows)".dependencies]
-windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_WiFi", "Win32_Networking_WinSock", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader",
-            "Win32_System_Threading", "Win32_Graphics_Gdi", "Win32_UI_Shell_Common"] }
-# NOTE: panics must unwind. flutter_rust_bridge turns a caught panic into a
-# typed error on the Dart side; `panic = "abort"` would kill the whole app.

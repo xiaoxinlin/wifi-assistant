@@ -55,8 +55,10 @@ void main() {
     expect(find.text('网关 192.168.1.1 · AA:BB:CC:DD:EE:FF'), findsOneWidget);
     expect(find.text('TP-LINK'), findsOneWidget);
     expect(find.text('本机'), findsOneWidget);
-    // The watch settings are read once the core is up.
-    expect(fake.calls, ['watch-settings', 'scan']);
+    // The watch settings are read once the core is up, the share starts
+    // following what moves, and the first sweep follows.
+    expect(fake.calls, containsAllInOrder(['watch-settings', 'scan']));
+    expect(fake.calls, containsAll(['transfer-events', 'transfer-info']));
   });
 
   testWidgets('switches tabs on tap', (tester) async {
@@ -71,7 +73,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('当前连接'), findsOneWidget);
     expect(find.text('信道分析'), findsOneWidget);
+    expect(find.text('二维码'), findsOneWidget);
     expect(find.text('已保存网络'), findsOneWidget);
+
+    await tester.tap(find.text('互传'));
+    await tester.pumpAndSettle();
+    expect(find.text('开启互传'), findsOneWidget);
 
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();

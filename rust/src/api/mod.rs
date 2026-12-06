@@ -10,8 +10,11 @@ use crate::store::Store;
 
 pub mod lan;
 pub mod model;
+pub mod pick;
+pub mod qr;
 pub mod store;
 pub mod tools;
+pub mod transfer;
 pub mod tray;
 pub mod watch;
 pub mod wifi;

@@ -231,6 +231,226 @@ class FakeApi extends RustLibApi {
   /// Whether the platform reports a tray.
   bool trayCap = false;
 
+  /// The share the core would say is running; null when none.
+  TransferInfo? transfer;
+
+  /// Thrown by `transfer-start` instead of starting.
+  Object? transferError;
+
+  /// Pieces of text this machine left for the page, and ones the other
+  /// side sent, oldest first, as long as the share is on.
+  final transferShared = <String>[];
+  final transferNotes = <String>[];
+
+  /// Thrown by `wifi-join` instead of joining.
+  Object? joinError;
+
+  /// Returned by the picture readers; [qrError] is thrown instead.
+  List<QrReading> qrReadings = [];
+  Object? qrError;
+
+  /// What the dialogs answer: nothing picked reads as "cancelled".
+  List<String> pickedFiles = [];
+  String? pickedImage;
+  String? pickedFolder;
+
+  @override
+  Stream<TransferEvent> crateApiTransferTransferEvents() =>
+      _tool('transfer-events');
+
+  @override
+  Future<TransferInfo> crateApiTransferTransferStart({
+    required String host,
+    required String receiveDir,
+    required List<String> files,
+  }) async {
+    calls.add('transfer-start');
+    toolArgs['transfer-start'] = {
+      'host': host,
+      'receiveDir': receiveDir,
+      'files': files,
+    };
+    if (transferError case final error?) throw error;
+    transferShared.clear();
+    transferNotes.clear();
+    final info = TransferInfo(
+      url: 'http://$host:8321/s/0123456789abcdef',
+      receiveDir: receiveDir,
+      files: [
+        for (final (i, path) in files.indexed)
+          TransferFile(
+            id: i + 1,
+            path: path,
+            name: _nameOf(path),
+            size: BigInt.from(3),
+          ),
+      ],
+    );
+    return transfer = info;
+  }
+
+  @override
+  Future<void> crateApiTransferTransferStop() async {
+    calls.add('transfer-stop');
+    transfer = null;
+  }
+
+  @override
+  Future<TransferInfo?> crateApiTransferTransferInfo() async {
+    calls.add('transfer-info');
+    return transfer;
+  }
+
+  @override
+  Future<TransferAdd> crateApiTransferTransferAdd({
+    required List<String> files,
+  }) async {
+    calls.add('transfer-add');
+    final info = transfer;
+    if (info == null) throw '互传没有开启';
+    final added = [
+      for (final path in files)
+        if (!info.files.any((f) => f.path == path))
+          TransferFile(
+            id: info.files.length + 1,
+            path: path,
+            name: _nameOf(path),
+            size: BigInt.from(3),
+          ),
+    ];
+    transfer = TransferInfo(
+      url: info.url,
+      receiveDir: info.receiveDir,
+      files: [...info.files, ...added],
+    );
+    return TransferAdd(added: added, rejected: const []);
+  }
+
+  @override
+  Future<bool> crateApiTransferTransferRemove({required int id}) async {
+    calls.add('transfer-remove');
+    final info = transfer;
+    if (info == null || !info.files.any((f) => f.id == id)) return false;
+    transfer = TransferInfo(
+      url: info.url,
+      receiveDir: info.receiveDir,
+      files: [
+        for (final f in info.files)
+          if (f.id != id) f,
+      ],
+    );
+    return true;
+  }
+
+  @override
+  Future<void> crateApiTransferTransferSetReceiveDir({
+    required String path,
+  }) async {
+    calls.add('transfer-set-receive-dir');
+    final info = transfer;
+    if (info != null) {
+      transfer = TransferInfo(
+        url: info.url,
+        receiveDir: path,
+        files: info.files,
+      );
+    }
+  }
+
+  @override
+  Future<bool> crateApiTransferTransferAddText({required String text}) async {
+    calls.add('transfer-add-text');
+    toolArgs['transfer-add-text'] = {'text': text};
+    if (transfer == null) throw '互传没有开启';
+    final piece = text.trim();
+    if (piece.isEmpty) throw '没有内容';
+    if (transferShared.lastOrNull == piece) return false;
+    transferShared.add(piece);
+    return true;
+  }
+
+  @override
+  Future<List<String>> crateApiTransferTransferTexts() async {
+    calls.add('transfer-texts');
+    return List.of(transferNotes);
+  }
+
+  @override
+  Future<void> crateApiTransferRevealFolder({required String path}) async =>
+      calls.add('reveal-folder');
+
+  @override
+  Future<List<String>> crateApiPickPickFiles() async {
+    calls.add('pick-files');
+    return List.of(pickedFiles);
+  }
+
+  @override
+  Future<String?> crateApiPickPickImage() async {
+    calls.add('pick-image');
+    return pickedImage;
+  }
+
+  @override
+  Future<String?> crateApiPickPickFolder() async {
+    calls.add('pick-folder');
+    return pickedFolder;
+  }
+
+  @override
+  Future<List<QrReading>> crateApiQrQrRead({required String path}) async {
+    calls.add('qr-read');
+    toolArgs['qr-read'] = {'path': path};
+    if (qrError case final error?) throw error;
+    return List.of(qrReadings);
+  }
+
+  @override
+  Future<List<QrReading>> crateApiQrQrReadClipboard() async {
+    calls.add('qr-clipboard');
+    if (qrError case final error?) throw error;
+    return List.of(qrReadings);
+  }
+
+  @override
+  Future<WifiConnection> crateApiWifiWifiJoin({
+    required String ssid,
+    required String password,
+    required bool hidden,
+  }) async {
+    calls.add('wifi-join');
+    toolArgs['wifi-join'] = {
+      'ssid': ssid,
+      'password': password,
+      'hidden': hidden,
+    };
+    if (joinError case final error?) throw error;
+    // Once joined, the adapter is on that network.
+    final network = joined ?? (throw '20 秒内没有连上：请确认密码正确、信号可用');
+    connection = network;
+    return network;
+  }
+
+  /// Returned when a join succeeds; null reads as a failure to connect.
+  WifiConnection? joined;
+
+  @override
+  Future<String> crateApiWifiWifiQrPayload({
+    required String ssid,
+    required String password,
+    required bool hidden,
+  }) async {
+    calls.add('wifi-qr-payload');
+    toolArgs['wifi-qr-payload'] = {
+      'ssid': ssid,
+      'password': password,
+      'hidden': hidden,
+    };
+    if (ssid.isEmpty) throw '网络名不能为空';
+    final kind = password.isEmpty ? 'nopass' : 'WPA';
+    return 'WIFI:T:$kind;S:$ssid;P:$password;${hidden ? 'H:true;' : ''};';
+  }
+
   @override
   Future<void> crateApiLanLanCancel() async => calls.add('cancel');
 
@@ -622,3 +842,39 @@ DiagnoseCheck checkOf(
 
 DiagnoseEvent diagnoseDone(String summary) =>
     DiagnoseEvent(done: true, summary: summary);
+
+String _nameOf(String path) {
+  final parts = path.split(RegExp(r'[\\/]'));
+  return parts.isEmpty || parts.last.isEmpty ? path : parts.last;
+}
+
+/// One piece of text the other side sent.
+TransferEvent noteOf(String text) => TransferEvent(
+  direction: TransferDirection.receive,
+  kind: TransferKind.note,
+  name: text,
+  bytes: BigInt.from(text.length),
+  total: BigInt.from(text.length),
+);
+
+/// A file that starts, or finishes, moving.
+TransferEvent transferOf(
+  TransferKind kind,
+  String name, {
+  TransferDirection direction = TransferDirection.send,
+  int bytes = 0,
+  int total = 0,
+}) => TransferEvent(
+  direction: direction,
+  kind: kind,
+  name: name,
+  bytes: BigInt.from(bytes),
+  total: BigInt.from(total),
+);
+
+/// A `WIFI:` code as the reader hands it back.
+QrReading wifiCode(String ssid, String password, {bool hidden = false}) =>
+    QrReading(
+      payload: 'WIFI:T:WPA;S:$ssid;P:$password;${hidden ? 'H:true;' : ''};',
+      wifi: WifiQr(ssid: ssid, auth: 'WPA', password: password, hidden: hidden),
+    );

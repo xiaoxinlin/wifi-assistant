@@ -12,6 +12,32 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 Future<WifiConnection> wifiConnection() =>
     RustLib.instance.api.crateApiWifiWifiConnection();
 
+/// Joins a network: saves its key the way the system does when the password
+/// is typed in, then connects. Returns the connection once it is up, or says
+/// why not. Takes a few seconds.
+Future<WifiConnection> wifiJoin({
+  required String ssid,
+  required String password,
+  required bool hidden,
+}) => RustLib.instance.api.crateApiWifiWifiJoin(
+  ssid: ssid,
+  password: password,
+  hidden: hidden,
+);
+
+/// `WIFI:` text for a QR code that joins a network, made from a name and a
+/// password rather than read off a saved profile. `Err` says what is wrong
+/// with the pair.
+Future<String> wifiQrPayload({
+  required String ssid,
+  required String password,
+  required bool hidden,
+}) => RustLib.instance.api.crateApiWifiWifiQrPayload(
+  ssid: ssid,
+  password: password,
+  hidden: hidden,
+);
+
 /// Looks for access points on every band. Takes a few seconds.
 Future<ScanResult> wifiScan() => RustLib.instance.api.crateApiWifiWifiScan();
 

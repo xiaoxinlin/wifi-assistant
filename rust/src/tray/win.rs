@@ -73,7 +73,7 @@ const FAILED: i8 = -1;
 /// The Flutter window of this process: the top-level window that is ours
 /// and is not the tray's own. Hidden counts, so a window parked in the tray
 /// is still found.
-fn main_window() -> Option<HWND> {
+pub(crate) fn main_window() -> Option<HWND> {
     unsafe {
         struct Finder {
             found: Option<HWND>,

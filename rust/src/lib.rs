@@ -14,12 +14,18 @@
 //   wifi     - the current connection, surrounding networks, saved profiles
 //   tools    - ping, traceroute, port scan, DNS, speed test, diagnosis
 //   store    - persisted aliases, groups, last-seen times, settings
+//   transfer - LAN file sharing (a small web server with a secret link)
+//   qr       - reading QR codes out of pictures
+//   pick     - the platform's file dialogs
 
 pub mod api;
 pub mod lan;
+pub mod pick;
+pub mod qr;
 pub mod store;
 pub mod sys;
 pub mod tools;
+pub mod transfer;
 pub mod tray;
 pub mod wifi;
 

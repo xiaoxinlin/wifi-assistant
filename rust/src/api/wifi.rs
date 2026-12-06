@@ -19,6 +19,36 @@ pub fn wifi_connection() -> Result<WifiConnection, String> {
     wifi::connection()
 }
 
+/// Joins a network: saves its key the way the system does when the password
+/// is typed in, then connects. Returns the connection once it is up, or says
+/// why not. Takes a few seconds.
+pub async fn wifi_join(
+    ssid: String,
+    password: String,
+    hidden: bool,
+) -> Result<WifiConnection, String> {
+    tokio::task::spawn_blocking(move || {
+        wifi::join(&ssid, &password, hidden)?;
+        wifi::connection()
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// `WIFI:` text for a QR code that joins a network, made from a name and a
+/// password rather than read off a saved profile. `Err` says what is wrong
+/// with the pair.
+pub fn wifi_qr_payload(ssid: String, password: String, hidden: bool) -> Result<String, String> {
+    wifi::profile::check_join(&ssid, &password)?;
+    let auth = if password.is_empty() {
+        "open"
+    } else {
+        "WPA2PSK"
+    };
+    wifi::profile::qr_payload(&ssid, Some(password.as_str()), auth, hidden)
+        .ok_or_else(|| "这个网络做不成二维码".to_owned())
+}
+
 /// Looks for access points on every band. Takes a few seconds.
 pub async fn wifi_scan() -> Result<ScanResult, String> {
     tokio::task::spawn_blocking(wifi::scan)

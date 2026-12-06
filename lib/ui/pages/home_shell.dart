@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/devices_controller.dart';
 import '../../core/network_controller.dart';
+import '../../core/qr_controller.dart';
 import '../../core/runtime.dart';
+import '../../core/transfer_controller.dart';
 import '../../core/watch_controller.dart';
 import '../../core/host_controller.dart';
 import '../../src/rust/api/model.dart';
@@ -13,6 +15,7 @@ import 'devices_page.dart';
 import 'network_page.dart';
 import 'settings_page.dart';
 import 'tools_page.dart';
+import 'transfer_page.dart';
 
 class _Destination {
   const _Destination({required this.icon, required this.label});
@@ -25,10 +28,11 @@ const _destinations = [
   _Destination(icon: Icons.devices_outlined, label: '设备'),
   _Destination(icon: Icons.wifi_outlined, label: '网络'),
   _Destination(icon: Icons.handyman_outlined, label: '工具'),
+  _Destination(icon: Icons.swap_horiz, label: '互传'),
   _Destination(icon: Icons.settings_outlined, label: '设置'),
 ];
 
-/// Adaptive navigation chrome around the four top-level pages.
+/// Adaptive navigation chrome around the five top-level pages.
 ///
 /// The pages live in an [IndexedStack] so each keeps its state (and its live
 /// streams) while another tab is shown. Widths of 840+ get a side rail.
@@ -52,8 +56,12 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   final _devices = DevicesController();
   final _network = NetworkController();
+
+  /// Joins the network a QR code names; the Wi-Fi page is re-read after.
+  late final _qr = QrController(onJoined: _network.load);
   final _watch = WatchController();
   final _host = HostController();
+  final _transfer = TransferController();
   bool _started = false;
   int _index = 0;
   StreamSubscription<PresenceEvent>? _notices;
@@ -100,6 +108,7 @@ class _HomeShellState extends State<HomeShell> {
     unawaited(_host.start(traySupported: widget.runtime.caps?.tray == true));
     unawaited(_watch.load());
     unawaited(_network.load());
+    unawaited(_transfer.load());
     try {
       await _devices.load();
     } catch (_) {
@@ -160,8 +169,10 @@ class _HomeShellState extends State<HomeShell> {
     unawaited(_notices?.cancel());
     _devices.dispose();
     _network.dispose();
+    _qr.dispose();
     _watch.dispose();
     _host.dispose();
+    _transfer.dispose();
     super.dispose();
   }
 
@@ -169,8 +180,13 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final pages = [
       DevicesPage(runtime: widget.runtime, devices: _devices, watch: _watch),
-      NetworkPage(network: _network),
+      NetworkPage(
+        network: _network,
+        qr: _qr,
+        canJoin: widget.runtime.caps?.wifiNative == true,
+      ),
       const ToolsPage(),
+      TransferPage(transfer: _transfer, devices: _devices),
       SettingsPage(runtime: widget.runtime, watch: _watch, host: _host),
     ];
     return LayoutBuilder(

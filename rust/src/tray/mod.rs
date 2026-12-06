@@ -8,6 +8,7 @@ pub mod win;
 mod stub;
 
 #[cfg(windows)]
+pub(crate) use win::main_window;
 pub use win::{
     close_main_window, hide_main_window, main_window_visible, show_main_window, Tray, TrayAction,
 };

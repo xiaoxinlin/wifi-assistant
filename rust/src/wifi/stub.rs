@@ -26,3 +26,11 @@ pub fn scan() -> Result<ScanResult, String> {
 pub fn saved_profiles() -> Result<Vec<SavedProfile>, String> {
     Err("此系统不向应用开放已保存的网络".to_owned())
 }
+
+pub fn join(_ssid: &str, _password: &str, _hidden: bool) -> Result<(), String> {
+    Err("此平台的联网由平台层提供".to_owned())
+}
+
+pub fn forget(_ssid: &str) -> Result<(), String> {
+    Err("此平台的联网由平台层提供".to_owned())
+}

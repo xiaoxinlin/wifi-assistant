@@ -531,6 +531,83 @@ pub struct DiagnoseCheck {
     pub advice: String,
 }
 
+/// What a `WIFI:` QR code says about joining a network.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WifiQr {
+    pub ssid: String,
+    /// As the code spells it: "WPA", "WEP", "nopass", ...
+    pub auth: String,
+    /// Empty for open networks.
+    pub password: String,
+    pub hidden: bool,
+}
+
+/// One QR code read from a picture.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QrReading {
+    pub payload: String,
+    /// Set when the code is a `WIFI:` one.
+    pub wifi: Option<WifiQr>,
+}
+
+/// A file offered in the LAN share.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransferFile {
+    /// Tells files apart while the share runs; not reused.
+    pub id: u32,
+    pub path: String,
+    pub name: String,
+    pub size: u64,
+}
+
+/// The LAN share as it runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransferInfo {
+    /// What phones open: `http://<LAN address>:<port>/s/<secret>`.
+    pub url: String,
+    pub receive_dir: String,
+    pub files: Vec<TransferFile>,
+}
+
+/// What became of files offered to the share.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransferAdd {
+    pub added: Vec<TransferFile>,
+    /// Paths that could not be offered, each with its reason.
+    pub rejected: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransferDirection {
+    /// This machine sends.
+    Send,
+    /// This machine receives.
+    Receive,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransferKind {
+    Started,
+    Progress,
+    Done,
+    Failed,
+    /// Not a file: the other side sent a piece of text.
+    Note,
+}
+
+/// A file is moving, or has stopped moving; or text arrived.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransferEvent {
+    pub direction: TransferDirection,
+    pub kind: TransferKind,
+    /// The file's name; for [TransferKind::Note], the text itself.
+    pub name: String,
+    /// Bytes moved so far.
+    pub bytes: u64,
+    /// The file's size; `0` for an upload whose size is not known.
+    pub total: u64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiagnoseEvent {
     /// The check that just finished; `None` when the run only reports that

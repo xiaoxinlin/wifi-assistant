@@ -6,8 +6,11 @@
 import 'api.dart';
 import 'api/lan.dart';
 import 'api/model.dart';
+import 'api/pick.dart';
+import 'api/qr.dart';
 import 'api/store.dart';
 import 'api/tools.dart';
+import 'api/transfer.dart';
 import 'api/tray.dart';
 import 'api/watch.dart';
 import 'api/wifi.dart';
@@ -57,6 +60,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<TraceHop> dco_decode_StreamSink_trace_hop_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<TransferEvent> dco_decode_StreamSink_transfer_event_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<TrayEvent> dco_decode_StreamSink_tray_event_Sse(dynamic raw);
 
   @protected
@@ -90,10 +98,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpeedResult dco_decode_box_autoadd_speed_result(dynamic raw);
 
   @protected
+  TransferInfo dco_decode_box_autoadd_transfer_info(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
   WatchSettings dco_decode_box_autoadd_watch_settings(dynamic raw);
+
+  @protected
+  WifiQr dco_decode_box_autoadd_wifi_qr(dynamic raw);
 
   @protected
   ChannelLoad dco_decode_channel_load(dynamic raw);
@@ -174,10 +188,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<QrReading> dco_decode_list_qr_reading(dynamic raw);
+
+  @protected
   List<SavedProfile> dco_decode_list_saved_profile(dynamic raw);
 
   @protected
   List<SpeedNode> dco_decode_list_speed_node(dynamic raw);
+
+  @protected
+  List<TransferFile> dco_decode_list_transfer_file(dynamic raw);
 
   @protected
   List<WlanNetwork> dco_decode_list_wlan_network(dynamic raw);
@@ -207,7 +227,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpeedResult? dco_decode_opt_box_autoadd_speed_result(dynamic raw);
 
   @protected
+  TransferInfo? dco_decode_opt_box_autoadd_transfer_info(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  WifiQr? dco_decode_opt_box_autoadd_wifi_qr(dynamic raw);
 
   @protected
   PingReply dco_decode_ping_reply(dynamic raw);
@@ -229,6 +255,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PresenceKind dco_decode_presence_kind(dynamic raw);
+
+  @protected
+  QrReading dco_decode_qr_reading(dynamic raw);
 
   @protected
   SavedProfile dco_decode_saved_profile(dynamic raw);
@@ -253,6 +282,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TraceHop dco_decode_trace_hop(dynamic raw);
+
+  @protected
+  TransferAdd dco_decode_transfer_add(dynamic raw);
+
+  @protected
+  TransferDirection dco_decode_transfer_direction(dynamic raw);
+
+  @protected
+  TransferEvent dco_decode_transfer_event(dynamic raw);
+
+  @protected
+  TransferFile dco_decode_transfer_file(dynamic raw);
+
+  @protected
+  TransferInfo dco_decode_transfer_info(dynamic raw);
+
+  @protected
+  TransferKind dco_decode_transfer_kind(dynamic raw);
 
   @protected
   TrayEvent dco_decode_tray_event(dynamic raw);
@@ -280,6 +327,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WifiConnection dco_decode_wifi_connection(dynamic raw);
+
+  @protected
+  WifiQr dco_decode_wifi_qr(dynamic raw);
 
   @protected
   WlanNetwork dco_decode_wlan_network(dynamic raw);
@@ -319,6 +369,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<TraceHop> sse_decode_StreamSink_trace_hop_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<TransferEvent> sse_decode_StreamSink_transfer_event_Sse(
     SseDeserializer deserializer,
   );
 
@@ -364,12 +419,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpeedResult sse_decode_box_autoadd_speed_result(SseDeserializer deserializer);
 
   @protected
+  TransferInfo sse_decode_box_autoadd_transfer_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
   WatchSettings sse_decode_box_autoadd_watch_settings(
     SseDeserializer deserializer,
   );
+
+  @protected
+  WifiQr sse_decode_box_autoadd_wifi_qr(SseDeserializer deserializer);
 
   @protected
   ChannelLoad sse_decode_channel_load(SseDeserializer deserializer);
@@ -454,12 +517,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<QrReading> sse_decode_list_qr_reading(SseDeserializer deserializer);
+
+  @protected
   List<SavedProfile> sse_decode_list_saved_profile(
     SseDeserializer deserializer,
   );
 
   @protected
   List<SpeedNode> sse_decode_list_speed_node(SseDeserializer deserializer);
+
+  @protected
+  List<TransferFile> sse_decode_list_transfer_file(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<WlanNetwork> sse_decode_list_wlan_network(SseDeserializer deserializer);
@@ -501,7 +572,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  TransferInfo? sse_decode_opt_box_autoadd_transfer_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  WifiQr? sse_decode_opt_box_autoadd_wifi_qr(SseDeserializer deserializer);
 
   @protected
   PingReply sse_decode_ping_reply(SseDeserializer deserializer);
@@ -523,6 +602,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PresenceKind sse_decode_presence_kind(SseDeserializer deserializer);
+
+  @protected
+  QrReading sse_decode_qr_reading(SseDeserializer deserializer);
 
   @protected
   SavedProfile sse_decode_saved_profile(SseDeserializer deserializer);
@@ -547,6 +629,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TraceHop sse_decode_trace_hop(SseDeserializer deserializer);
+
+  @protected
+  TransferAdd sse_decode_transfer_add(SseDeserializer deserializer);
+
+  @protected
+  TransferDirection sse_decode_transfer_direction(SseDeserializer deserializer);
+
+  @protected
+  TransferEvent sse_decode_transfer_event(SseDeserializer deserializer);
+
+  @protected
+  TransferFile sse_decode_transfer_file(SseDeserializer deserializer);
+
+  @protected
+  TransferInfo sse_decode_transfer_info(SseDeserializer deserializer);
+
+  @protected
+  TransferKind sse_decode_transfer_kind(SseDeserializer deserializer);
 
   @protected
   TrayEvent sse_decode_tray_event(SseDeserializer deserializer);
@@ -574,6 +674,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WifiConnection sse_decode_wifi_connection(SseDeserializer deserializer);
+
+  @protected
+  WifiQr sse_decode_wifi_qr(SseDeserializer deserializer);
 
   @protected
   WlanNetwork sse_decode_wlan_network(SseDeserializer deserializer);
@@ -623,6 +726,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_trace_hop_Sse(
     RustStreamSink<TraceHop> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_transfer_event_Sse(
+    RustStreamSink<TransferEvent> self,
     SseSerializer serializer,
   );
 
@@ -687,6 +796,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_transfer_info(
+    TransferInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
@@ -694,6 +809,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     WatchSettings self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_wifi_qr(WifiQr self, SseSerializer serializer);
 
   @protected
   void sse_encode_channel_load(ChannelLoad self, SseSerializer serializer);
@@ -807,6 +925,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_qr_reading(
+    List<QrReading> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_saved_profile(
     List<SavedProfile> self,
     SseSerializer serializer,
@@ -815,6 +939,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_speed_node(
     List<SpeedNode> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_transfer_file(
+    List<TransferFile> self,
     SseSerializer serializer,
   );
 
@@ -867,7 +997,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_transfer_info(
+    TransferInfo? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_wifi_qr(
+    WifiQr? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_ping_reply(PingReply self, SseSerializer serializer);
@@ -889,6 +1031,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_presence_kind(PresenceKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_qr_reading(QrReading self, SseSerializer serializer);
 
   @protected
   void sse_encode_saved_profile(SavedProfile self, SseSerializer serializer);
@@ -913,6 +1058,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_trace_hop(TraceHop self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transfer_add(TransferAdd self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transfer_direction(
+    TransferDirection self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transfer_event(TransferEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transfer_file(TransferFile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transfer_info(TransferInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transfer_kind(TransferKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_tray_event(TrayEvent self, SseSerializer serializer);
@@ -943,6 +1109,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     WifiConnection self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_wifi_qr(WifiQr self, SseSerializer serializer);
 
   @protected
   void sse_encode_wlan_network(WlanNetwork self, SseSerializer serializer);
