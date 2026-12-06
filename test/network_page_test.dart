@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:wifi_assistant/core/host_controller.dart';
 import 'package:wifi_assistant/core/network_controller.dart';
 import 'package:wifi_assistant/core/qr_controller.dart';
 import 'package:wifi_assistant/src/rust/api/model.dart';
@@ -324,10 +325,12 @@ void main() {
       final (fake2, network) = await loaded(fake);
       final qr = QrController();
       addTearDown(qr.dispose);
+      final host = HostController();
+      addTearDown(host.dispose);
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(useMaterial3: true),
-          home: NetworkPage(network: network, qr: qr),
+          home: NetworkPage(network: network, qr: qr, host: host),
         ),
       );
       await tester.pumpAndSettle();
@@ -344,13 +347,20 @@ void main() {
       final (fake2, network) = await loaded(fake);
       final qr = QrController(onJoined: network.load);
       addTearDown(qr.dispose);
+      final host = HostController();
+      addTearDown(host.dispose);
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(useMaterial3: true),
-          home: NetworkPage(network: network, qr: qr, canJoin: canJoin),
+          home: NetworkPage(
+            network: network,
+            qr: qr,
+            host: host,
+            canJoin: canJoin,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -437,7 +447,7 @@ void main() {
 
       await tester.tap(find.text('信道分析'));
       await tester.pumpAndSettle();
-      expect(find.text('点「扫描」查看周围的网络和信道占用，大约需要 4 秒。'), findsOneWidget);
+      expect(find.text('点「扫描」查看周围的网络和信道占用，需要几秒钟。'), findsOneWidget);
       await tester.tap(find.text('扫描'));
       await tester.pumpAndSettle();
 

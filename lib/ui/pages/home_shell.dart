@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/devices_controller.dart';
+import '../../core/host_controller.dart';
 import '../../core/network_controller.dart';
 import '../../core/qr_controller.dart';
 import '../../core/runtime.dart';
 import '../../core/transfer_controller.dart';
 import '../../core/watch_controller.dart';
-import '../../core/host_controller.dart';
+import '../../platform/host_bridge.dart';
+import '../../platform/wifi_source.dart';
 import '../../src/rust/api/model.dart';
 import '../watch_format.dart';
 import 'devices_page.dart';
@@ -44,6 +46,11 @@ const _destinations = [
 /// It also owns the background watch and the tray icon, and shows what the
 /// watch reports: a message in the window while the user is looking at it,
 /// a balloon next to the tray icon otherwise.
+///
+/// On Android, where there is no tray, the host's platform layer stands in:
+/// the Wi-Fi facts come from it, its notifications speak for the tray, its
+/// service keeps the app running in the background while the watch or the
+/// share page is on, and the back button then only leaves the screen.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.runtime});
 
@@ -53,18 +60,36 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
+  /// What the host provides besides the core.
+  late final HostBridge _bridge = widget.runtime.bridge;
   final _devices = DevicesController();
-  final _network = NetworkController();
+
+  /// Where the Wi-Fi page's facts come from: the core, or Android's.
+  late final _wifi = defaultWifiSource(_bridge);
+  late final _network = NetworkController(source: _wifi);
 
   /// Joins the network a QR code names; the Wi-Fi page is re-read after.
-  late final _qr = QrController(onJoined: _network.load);
-  final _watch = WatchController();
-  final _host = HostController();
-  final _transfer = TransferController();
+  late final _qr = QrController(
+    onJoined: _network.load,
+    source: _wifi,
+    // The core's own dialog where it has one; the system's picker elsewhere.
+    choosePicture: _bridge.isAndroid ? _bridge.pickImage : null,
+  );
+
+  /// The watch is to keep going in the background for as long as it runs.
+  late final _host = HostController(bridge: _bridge);
+  late final _watch = WatchController(
+    onStarted: () => _host.keepRunning('watch'),
+    onStopped: () => _host.doneKeeping('watch'),
+  );
+  late final _transfer = TransferController.forPlatform(_bridge);
   bool _started = false;
   int _index = 0;
   StreamSubscription<PresenceEvent>? _notices;
+
+  /// What the system says about the network the device is on.
+  StreamSubscription<void>? _changes;
 
   /// The last sweep of the watch the device list took over.
   int _adopted = 0;
@@ -83,9 +108,13 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.runtime.addListener(_onRuntime);
     _notices = _watch.notices.listen(_onNotice);
     _watch.addListener(_followWatch);
+    _transfer.addListener(_followTransfer);
+    // The system knows first when the device moves to another network.
+    _changes = _bridge.networkChanges().listen(_onNetworkChange);
     _onRuntime();
   }
 
@@ -97,6 +126,15 @@ class _HomeShellState extends State<HomeShell> {
     _onRuntime();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the system's settings: a permission may have been granted
+    // or a switch turned on, which only a fresh read would show.
+    if (state == AppLifecycleState.resumed && _bridge.isAndroid) {
+      unawaited(_network.refreshConnection());
+    }
+  }
+
   void _onRuntime() {
     if (!widget.runtime.isReady || _started) return;
     _started = true;
@@ -105,6 +143,7 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _start() async {
     _host.onBeforeExit = _watch.stop;
+    _followTransfer();
     unawaited(_host.start(traySupported: widget.runtime.caps?.tray == true));
     unawaited(_watch.load());
     unawaited(_network.load());
@@ -125,8 +164,24 @@ class _HomeShellState extends State<HomeShell> {
     _devices.adoptSweep(sweep.summary, sweep.devices);
   }
 
-  /// A change the core says is worth telling. Seen in the window, or by the
-  /// tray icon when the window is not what the user is looking at.
+  /// The share page is served however long it is on, wherever the user is
+  /// looking: on Android that takes the host keeping the app alive.
+  void _followTransfer() {
+    unawaited(
+      _transfer.isOn ? _host.keepRunning('share') : _host.doneKeeping('share'),
+    );
+  }
+
+  /// Another network: what was read off the old one is read again.
+  void _onNetworkChange(void _) {
+    unawaited(widget.runtime.networkChanged());
+    unawaited(_network.networkChanged());
+    unawaited(_devices.scan());
+  }
+
+  /// A change the core says is worth telling. Seen in the window, by the
+  /// tray icon on Windows, or as a system notification on Android when the
+  /// window is not what the user is looking at.
   void _onNotice(PresenceEvent change) {
     if (!mounted) return;
     final title = noticeTitle(change);
@@ -149,6 +204,11 @@ class _HomeShellState extends State<HomeShell> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('$title：$body'),
+          // A bar with an action would stay until tapped, and one that is
+          // never dismissed covers the bottom of every page. This one goes
+          // by itself; the action only has to be reachable while it is up.
+          persist: false,
+          duration: const Duration(seconds: 6),
           action: SnackBarAction(
             label: '扫描',
             onPressed: () => unawaited(_devices.scan()),
@@ -164,9 +224,12 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.runtime.removeListener(_onRuntime);
     _watch.removeListener(_followWatch);
+    _transfer.removeListener(_followTransfer);
     unawaited(_notices?.cancel());
+    unawaited(_changes?.cancel());
     _devices.dispose();
     _network.dispose();
     _qr.dispose();
@@ -178,57 +241,75 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final android = _bridge.isAndroid;
     final pages = [
       DevicesPage(runtime: widget.runtime, devices: _devices, watch: _watch),
       NetworkPage(
         network: _network,
         qr: _qr,
-        canJoin: widget.runtime.caps?.wifiNative == true,
+        host: _host,
+        // The core joins by itself on Windows; Android's system does it
+        // when its platform layer asks.
+        canJoin: widget.runtime.caps?.wifiNative == true || android,
+        // Only Windows keeps a picture on the clipboard an app may read.
+        canReadClipboard: !android,
       ),
       const ToolsPage(),
       TransferPage(transfer: _transfer, devices: _devices),
       SettingsPage(runtime: widget.runtime, watch: _watch, host: _host),
     ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 840;
-        final body = IndexedStack(index: _index, children: pages);
-        if (wide) {
-          return Scaffold(
-            body: Row(
-              children: [
-                SafeArea(
-                  child: NavigationRail(
-                    selectedIndex: _index,
-                    onDestinationSelected: _select,
-                    labelType: NavigationRailLabelType.all,
-                    destinations: [
-                      for (final d in _destinations)
-                        NavigationRailDestination(
-                          icon: Icon(d.icon),
-                          label: Text(d.label),
-                        ),
-                    ],
-                  ),
+    return ListenableBuilder(
+      listenable: Listenable.merge([_watch, _transfer]),
+      builder: (context, _) => PopScope(
+        // On Android the back button would end the activity, and with it
+        // everything running in it. While something is, it only leaves
+        // the screen, the way the home button does.
+        canPop: !(android && (_watch.isRunning || _transfer.isOn)),
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_host.moveToBackground());
+        },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 840;
+            final body = IndexedStack(index: _index, children: pages);
+            if (wide) {
+              return Scaffold(
+                body: Row(
+                  children: [
+                    SafeArea(
+                      child: NavigationRail(
+                        selectedIndex: _index,
+                        onDestinationSelected: _select,
+                        labelType: NavigationRailLabelType.all,
+                        destinations: [
+                          for (final d in _destinations)
+                            NavigationRailDestination(
+                              icon: Icon(d.icon),
+                              label: Text(d.label),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: body),
+                  ],
                 ),
-                const VerticalDivider(width: 1),
-                Expanded(child: body),
-              ],
-            ),
-          );
-        }
-        return Scaffold(
-          body: body,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: _select,
-            destinations: [
-              for (final d in _destinations)
-                NavigationDestination(icon: Icon(d.icon), label: d.label),
-            ],
-          ),
-        );
-      },
+              );
+            }
+            return Scaffold(
+              body: body,
+              bottomNavigationBar: NavigationBar(
+                selectedIndex: _index,
+                onDestinationSelected: _select,
+                destinations: [
+                  for (final d in _destinations)
+                    NavigationDestination(icon: Icon(d.icon), label: d.label),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

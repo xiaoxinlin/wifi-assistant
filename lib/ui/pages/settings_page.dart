@@ -3,11 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/host_controller.dart';
 import '../../core/runtime.dart';
 import '../../core/watch_controller.dart';
+import '../../platform/host_bridge.dart';
 import '../watch_format.dart';
 import 'tools/tool_panel.dart' show PickField;
 
-/// Settings tab: the background watch, the tray, and what the running
-/// platform lets the core do.
+/// Settings tab: the background watch, the tray, what Android asks of the
+/// user, and what the running platform lets the core do.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
     super.key,
@@ -49,6 +50,10 @@ class SettingsPage extends StatelessWidget {
                     if (caps?.tray == true) ...[
                       const SizedBox(height: 16),
                       _trayCard(context),
+                    ],
+                    if (host.isAndroid) ...[
+                      const SizedBox(height: 16),
+                      _AndroidCard(host: host),
                     ],
                     const SizedBox(height: 16),
                     Card(
@@ -207,6 +212,169 @@ class SettingsPage extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What Android asks of the user: the permissions the Wi-Fi facts need, the
+/// notifications the watch speaks through, and not dozing off while it runs.
+class _AndroidCard extends StatefulWidget {
+  const _AndroidCard({required this.host});
+
+  final HostController host;
+
+  @override
+  State<_AndroidCard> createState() => _AndroidCardState();
+}
+
+class _AndroidCardState extends State<_AndroidCard>
+    with WidgetsBindingObserver {
+  Permissions? _permissions;
+  bool? _unrestricted;
+
+  /// True while a button's work is under way.
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from a page of the settings the user was sent to.
+    if (state == AppLifecycleState.resumed) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final permissions = await widget.host.permissions();
+      final unrestricted = await widget.host.isIgnoringBatteryOptimizations();
+      if (!mounted) return;
+      setState(() {
+        _permissions = permissions;
+        _unrestricted = unrestricted;
+      });
+    } catch (_) {
+      // Asked again on the next build, or when the user comes back.
+    }
+  }
+
+  /// Does what the button says, then reads the state over: the answer may
+  /// have changed more than the one thing asked for.
+  Future<void> _act(Future<Object?> Function() away) async {
+    setState(() => _busy = true);
+    try {
+      await away();
+    } catch (_) {
+      // The system refused to open what was asked for; nothing to undo.
+    }
+    _busy = false;
+    await _load();
+  }
+
+  /// The way to a permission that is not granted: asking, or the app's page
+  /// in the settings once the system stopped asking.
+  Widget? _wayTo(PermissionState? state) {
+    if (state == null || state == PermissionState.granted) return null;
+    final ask = Permissions.canAsk(state);
+    return TextButton(
+      onPressed: _busy
+          ? null
+          : () => _act(
+              // Either ask, or go to the app's page in the settings.
+              ask
+                  ? widget.host.requestPermissions
+                  : widget.host.openAppSettings,
+            ),
+      child: Text(ask ? '允许' : '打开设置'),
+    );
+  }
+
+  Widget _line(
+    BuildContext context, {
+    required bool? granted,
+    required String title,
+    required String subtitle,
+    Widget? trailing,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: Icon(switch (granted) {
+        true => Icons.check_circle_outline,
+        false => Icons.error_outline,
+        null => Icons.help_outline,
+      }, color: granted == false ? scheme.error : scheme.primary),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: trailing,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final permissions = _permissions;
+    final unrestricted = _unrestricted;
+    return Card(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '安卓权限与后台',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _line(
+            context,
+            granted: permissions?.location == PermissionState.granted,
+            title: '定位权限',
+            subtitle: '安卓只向有定位权限的应用提供 WiFi 信息；定位开关也要打开',
+            trailing: _wayTo(permissions?.location),
+          ),
+          _line(
+            context,
+            granted: permissions?.notifications == PermissionState.granted,
+            title: '通知',
+            subtitle: '巡检发现的变化在后台以通知告知',
+            trailing: _wayTo(permissions?.notifications),
+          ),
+          _line(
+            context,
+            granted: unrestricted,
+            title: '后台运行',
+            subtitle: '不受电池优化限制时，熄屏后巡检也不会停下',
+            trailing: unrestricted == false
+                ? TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _act(
+                            widget.host.requestIgnoreBatteryOptimizations,
+                          ),
+                    child: const Text('取消优化'),
+                  )
+                : null,
+          ),
+          const SizedBox(height: 8),
         ],
       ),
     );

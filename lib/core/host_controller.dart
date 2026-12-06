@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../platform/host_bridge.dart';
 import '../src/rust/api/model.dart';
 import '../src/rust/api/tray.dart';
 import 'errors.dart';
@@ -10,12 +11,26 @@ import 'errors.dart';
 /// The Windows runner reports on this channel; it has no methods to call.
 const windowChannel = MethodChannel('wifi_assistant/window');
 
-/// The desktop host: the tray icon, the window's visibility, and quitting.
+/// What the app asks of the machine it runs on: on Windows the tray icon
+/// and the window; on Android the permissions, the notifications, the
+/// service that keeps it running in the background, and the settings pages
+/// the user is sent to.
 ///
 /// With a tray icon the close button does not end the app but hides the
 /// window; the icon's menu brings it back or quits. Without one (Android, or
 /// when the icon could not be created) the window closes as any other app's.
 class HostController extends ChangeNotifier {
+  HostController({HostBridge? bridge}) : _bridge = bridge ?? const NoopBridge();
+
+  final HostBridge _bridge;
+
+  /// The reasons the app is being kept running in the background; the
+  /// platform service runs while there is any.
+  final Set<String> _kept = {};
+
+  /// Whether the Kotlin platform layer answers (Android).
+  bool get isAndroid => _bridge.isAndroid;
+
   /// The icon is in place: the window can be parked in the tray.
   bool get hasTray => _trayReady;
 
@@ -85,15 +100,72 @@ class HostController extends ChangeNotifier {
     }
   }
 
-  /// Shows a balloon next to the icon; nothing without a tray.
+  /// Tells the user something: a balloon next to the tray icon where there
+  /// is one, a system notification on Android, nothing elsewhere.
   Future<void> notify({
     required String title,
     required String body,
     bool warning = false,
   }) async {
-    if (!_trayReady) return;
+    if (_trayReady) {
+      try {
+        await trayNotify(title: title, body: body, warning: warning);
+      } catch (e) {
+        _error = describeError(e);
+        notifyListeners();
+      }
+      return;
+    }
+    if (!_bridge.isAndroid) return;
     try {
-      await trayNotify(title: title, body: body, warning: warning);
+      await _bridge.notify(title: title, body: body);
+    } catch (e) {
+      _error = describeError(e);
+      notifyListeners();
+    }
+  }
+
+  /// What the user has let the app do so far.
+  Future<Permissions> permissions() => _bridge.permissions();
+
+  /// Asks for whatever is missing and reports the state after the answer.
+  Future<Permissions> requestPermissions() => _bridge.requestPermissions();
+
+  Future<bool> openAppSettings() => _bridge.openAppSettings();
+
+  Future<bool> openLocationSettings() => _bridge.openLocationSettings();
+
+  Future<bool> openWifiSettings() => _bridge.openWifiSettings();
+
+  /// Whether the system lets the app keep running when the device dozes.
+  Future<bool> isIgnoringBatteryOptimizations() =>
+      _bridge.isIgnoringBatteryOptimizations();
+
+  /// Asks the user to allow just that.
+  Future<bool> requestIgnoreBatteryOptimizations() =>
+      _bridge.requestIgnoreBatteryOptimizations();
+
+  /// Asks the host to keep the app running while it is in the background,
+  /// for as long as `reason` stands: Android freezes a plain backgrounded
+  /// app, which would stop the watch and the share page.
+  Future<void> keepRunning(String reason) async {
+    if (!_kept.add(reason) || _kept.length > 1) return;
+    await _through(_bridge.startWatch);
+  }
+
+  /// Takes `reason` back; the host lets go once no reason is left.
+  Future<void> doneKeeping(String reason) async {
+    if (!_kept.remove(reason) || _kept.isNotEmpty) return;
+    await _through(_bridge.stopWatch);
+  }
+
+  /// Leaves the screen without ending the app; on Android the back button
+  /// does this while something is running in the background.
+  Future<void> moveToBackground() => _through(_bridge.moveToBackground);
+
+  Future<void> _through(Future<void> Function() call) async {
+    try {
+      await call();
     } catch (e) {
       _error = describeError(e);
       notifyListeners();

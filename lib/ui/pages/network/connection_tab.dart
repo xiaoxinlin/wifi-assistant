@@ -1,15 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/host_controller.dart';
 import '../../../core/network_controller.dart';
 import '../../charts/signal_chart.dart';
 import '../../wifi_format.dart';
 import '../../widgets/info_card.dart';
+import 'wifi_guide.dart';
 
 /// The network the adapter is on, and how its signal behaves.
 class ConnectionTab extends StatelessWidget {
-  const ConnectionTab({super.key, required this.network});
+  const ConnectionTab({super.key, required this.network, required this.host});
 
   final NetworkController network;
+
+  /// Grants what is missing and opens what is switched off.
+  final HostController host;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +34,14 @@ class ConnectionTab extends StatelessWidget {
                 Text(
                   network.connectionError ?? 'Wi-Fi 未连接到网络',
                   style: theme.textTheme.bodyLarge,
+                  textAlign: TextAlign.center,
                 ),
+                // The matter is the user's to clear: a permission, a switch.
+                if (network.connectionProblem case final problem?
+                    when problem.fixable) ...[
+                  const SizedBox(height: 12),
+                  WifiFix(problem: problem, host: host, onDone: network.load),
+                ],
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: network.refreshConnection,
@@ -43,6 +55,10 @@ class ConnectionTab extends StatelessWidget {
         final sampling = network.isSampling;
         final samples = network.samples;
         final stats = signalStats(samples);
+        // What the platform left out is not shown as a dangling dot.
+        final security = connection.cipher.isEmpty
+            ? connection.auth
+            : '${connection.auth} · ${connection.cipher}';
         return ListView(
           primary: false,
           padding: const EdgeInsets.all(16),
@@ -155,7 +171,7 @@ class ConnectionTab extends StatelessWidget {
                           '链接速率',
                           '接收 ${rateLabel(connection.rxRateKbps)} · 发送 ${rateLabel(connection.txRateKbps)}',
                         ),
-                        ('安全性', '${connection.auth} · ${connection.cipher}'),
+                        ('安全性', security),
                         ('无线网卡', connection.interfaceName),
                         if (connection.profile.isNotEmpty)
                           ('配置文件', connection.profile),

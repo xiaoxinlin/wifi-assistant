@@ -94,7 +94,7 @@ void main() {
     await pumpPage(tester, fake);
 
     expect(find.text('要发送的文件'), findsOneWidget);
-    expect(find.text('还没有选择文件。对方也能直接把文件发到这台电脑。'), findsOneWidget);
+    expect(find.text('还没有选择文件。对方也能直接把文件发到这台设备。'), findsOneWidget);
     expect(find.text('开启互传'), findsOneWidget);
     expect(find.byType(QrImageView), findsNothing);
     expect(
@@ -261,6 +261,6 @@ void main() {
     await tester.tap(find.byTooltip('移除'));
     await tester.pumpAndSettle();
     expect(find.text('a.txt'), findsNothing);
-    expect(find.text('还没有选择文件。对方也能直接把文件发到这台电脑。'), findsOneWidget);
+    expect(find.text('还没有选择文件。对方也能直接把文件发到这台设备。'), findsOneWidget);
   });
 }

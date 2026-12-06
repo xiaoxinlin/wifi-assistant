@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/host_controller.dart';
 import '../../core/network_controller.dart';
 import '../../core/qr_controller.dart';
 import '../widgets/tab_keep_alive.dart';
@@ -15,7 +16,9 @@ class NetworkPage extends StatelessWidget {
     super.key,
     required this.network,
     required this.qr,
+    required this.host,
     this.canJoin = false,
+    this.canReadClipboard = true,
   });
 
   final NetworkController network;
@@ -23,8 +26,14 @@ class NetworkPage extends StatelessWidget {
   /// Reads join QR codes and joins the networks they name.
   final QrController qr;
 
+  /// Clears what keeps the Wi-Fi facts from being told.
+  final HostController host;
+
   /// Whether this device joins a network by itself.
   final bool canJoin;
+
+  /// Whether the reader offers to read the clipboard's screenshot.
+  final bool canReadClipboard;
 
   @override
   Widget build(BuildContext context) {
@@ -44,11 +53,19 @@ class NetworkPage extends StatelessWidget {
         ),
         body: TabBarView(
           children: [
-            TabKeepAlive(child: ConnectionTab(network: network)),
-            TabKeepAlive(child: ChannelsTab(network: network)),
+            TabKeepAlive(
+              child: ConnectionTab(network: network, host: host),
+            ),
+            TabKeepAlive(
+              child: ChannelsTab(network: network, host: host),
+            ),
             TabKeepAlive(child: ProfilesTab(network: network)),
             TabKeepAlive(
-              child: QrTab(qr: qr, canJoin: canJoin),
+              child: QrTab(
+                qr: qr,
+                canJoin: canJoin,
+                canReadClipboard: canReadClipboard,
+              ),
             ),
           ],
         ),

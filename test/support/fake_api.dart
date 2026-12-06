@@ -46,6 +46,10 @@ class FakeApi extends RustLibApi {
   List<SpeedNode> speedNodes = [];
 
   /// Starts the stream of the tool called [name]: scripted, or held open.
+  ///
+  /// A held stream answers `cancel` with a future of its own: the one the
+  /// SDK would hand back was made outside a widget test's fake clock, which
+  /// never gets to run it, and whoever awaits it there waits for ever.
   Stream<T> _tool<T>(String name, [Map<String, Object?>? args]) {
     calls.add(name);
     if (args != null) toolArgs[name] = args;
@@ -53,7 +57,7 @@ class FakeApi extends RustLibApi {
     final error = toolErrors.remove(name);
     if (error != null) return Stream<T>.error(error);
     if (script == null) {
-      final controller = StreamController<Object>();
+      final controller = StreamController<Object>(onCancel: () async {});
       heldTools[name] = controller;
       return controller.stream.cast<T>();
     }
@@ -113,16 +117,16 @@ class FakeApi extends RustLibApi {
     required int frequencyKhz,
   }) async {
     calls.add('wifi-channel-from-khz');
+    // The core's rules: 2.4 GHz, 5 GHz and 6 GHz, each 5 MHz per channel.
+    if (frequencyKhz >= 2412000 && frequencyKhz <= 2483000) {
+      return (frequencyKhz - 2407000) ~/ 5000;
+    }
     if (frequencyKhz == 2484000) return 14;
-    const Iterable<(int, int)> bands = [
-      (2407000, 2412000),
-      (5000000, 5000000),
-      (5950000, 5925001),
-    ];
-    for (final (base, least) in bands) {
-      if (frequencyKhz >= least && frequencyKhz <= base + 5000 * 200) {
-        return (frequencyKhz - base) ~/ 5000;
-      }
+    if (frequencyKhz >= 5000000 && frequencyKhz <= 5925000) {
+      return (frequencyKhz - 5000000) ~/ 5000;
+    }
+    if (frequencyKhz > 5925000 && frequencyKhz <= 7125000) {
+      return (frequencyKhz - 5950000) ~/ 5000;
     }
     return 0;
   }
@@ -593,7 +597,7 @@ class FakeApi extends RustLibApi {
     calls.add('scan');
     final script = nextScan;
     if (script == null) {
-      final controller = StreamController<LanEvent>();
+      final controller = StreamController<LanEvent>(onCancel: () async {});
       heldScans.add(controller);
       return controller.stream;
     }

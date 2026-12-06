@@ -225,11 +225,19 @@ class _FilesCard extends StatelessWidget {
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: transfer.state == TransferState.starting
+                  onPressed:
+                      transfer.state == TransferState.starting ||
+                          transfer.isPicking
                       ? null
                       : transfer.addFiles,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('添加文件'),
+                  icon: transfer.isPicking
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.add, size: 18),
+                  label: Text(transfer.isPicking ? '读取中…' : '添加文件'),
                 ),
               ],
             ),
@@ -237,7 +245,7 @@ class _FilesCard extends StatelessWidget {
           if (files.isEmpty)
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text('还没有选择文件。对方也能直接把文件发到这台电脑。'),
+              child: Text('还没有选择文件。对方也能直接把文件发到这台设备。'),
             )
           else
             for (final (i, file) in files.indexed) ...[
@@ -341,7 +349,7 @@ class _RecordsCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (dir.isNotEmpty)
+                if (dir.isNotEmpty && transfer.canRevealReceiveDir)
                   TextButton.icon(
                     onPressed: transfer.revealReceiveDir,
                     icon: const Icon(Icons.folder_open, size: 18),
@@ -354,7 +362,9 @@ class _RecordsCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Text(
-                '接收的文件保存在：${dir.isEmpty ? '（未设置）' : dir}',
+                transfer.savesToDownloads
+                    ? '接收的文件保存在系统的「下载」文件夹。'
+                    : '接收的文件保存在：${dir.isEmpty ? '（未设置）' : dir}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -363,27 +373,37 @@ class _RecordsCard extends StatelessWidget {
           else
             for (final (i, record) in records.indexed) ...[
               if (i > 0) const Divider(height: 1, indent: 16),
-              ListTile(
-                dense: true,
-                leading: Icon(
-                  record.direction == TransferDirection.receive
-                      ? Icons.download_done
-                      : Icons.upload_file_outlined,
-                  size: 20,
-                  color: record.failed ? theme.colorScheme.error : null,
-                ),
-                title: Text(
-                  recordLabel(record),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
-                trailing: Text(
-                  fileSizeLabel(record.bytes.toInt()),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
+              _record(theme, record),
             ],
         ],
+      ),
+    );
+  }
+
+  /// One finished file; where the host put it is worth saying, since that
+  /// is not the folder the page names.
+  Widget _record(ThemeData theme, TransferRecord record) {
+    final saved = transfer.savedTo(record.name);
+    return ListTile(
+      dense: true,
+      leading: Icon(
+        record.direction == TransferDirection.receive
+            ? Icons.download_done
+            : Icons.upload_file_outlined,
+        size: 20,
+        color: record.failed ? theme.colorScheme.error : null,
+      ),
+      title: Text(
+        recordLabel(record),
+        overflow: TextOverflow.ellipsis,
+        maxLines: 1,
+      ),
+      subtitle: saved == null
+          ? null
+          : Text('已存到 $saved', overflow: TextOverflow.ellipsis, maxLines: 1),
+      trailing: Text(
+        fileSizeLabel(record.bytes.toInt()),
+        style: theme.textTheme.bodySmall,
       ),
     );
   }
@@ -572,11 +592,20 @@ class _StartCard extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.folder_outlined),
               title: const Text('接收的文件保存到'),
-              subtitle: Text(dir.isEmpty ? '未设置（下载文件夹不可用）' : dir),
-              trailing: TextButton(
-                onPressed: starting ? null : transfer.chooseReceiveDir,
-                child: const Text('更改'),
+              subtitle: Text(
+                dir.isEmpty
+                    ? '未设置（下载文件夹不可用）'
+                    : transfer.savesToDownloads
+                    ? '系统的「下载」文件夹'
+                    : dir,
               ),
+              // Android has no folder dialog: files go to Downloads.
+              trailing: transfer.canChooseReceiveDir
+                  ? TextButton(
+                      onPressed: starting ? null : transfer.chooseReceiveDir,
+                      child: const Text('更改'),
+                    )
+                  : null,
             ),
             if (host.isEmpty)
               Padding(

@@ -42,7 +42,12 @@ class ProfilesTab extends StatelessWidget {
           );
         } else if (network.profiles.isEmpty) {
           body = Center(
-            child: Text('没有已保存的网络', style: theme.textTheme.bodyLarge),
+            child: Text(
+              // Some systems do not show an app this list at all.
+              network.profilesNote ?? '没有已保存的网络',
+              style: theme.textTheme.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
           );
         } else {
           body = ListView(
@@ -63,14 +68,21 @@ class ProfilesTab extends StatelessWidget {
                           children: [
                             for (final (i, p) in network.profiles.indexed) ...[
                               if (i > 0) const Divider(height: 1, indent: 72),
-                              _ProfileTile(key: ValueKey(p.ssid), profile: p),
+                              _ProfileTile(
+                                key: ValueKey(p.ssid),
+                                profile: p,
+                                // Then a missing key is the system's doing,
+                                // not the network's kind.
+                                keysWithheld: network.profilesNote != null,
+                              ),
                             ],
                           ],
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        '密码只在本机显示，不会上传。二维码包含明文密码，请勿转发给不信任的人。',
+                        network.profilesNote ??
+                            '密码只在本机显示，不会上传。二维码包含明文密码，请勿转发给不信任的人。',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -89,9 +101,16 @@ class ProfilesTab extends StatelessWidget {
 }
 
 class _ProfileTile extends StatefulWidget {
-  const _ProfileTile({super.key, required this.profile});
+  const _ProfileTile({
+    super.key,
+    required this.profile,
+    required this.keysWithheld,
+  });
 
   final SavedProfile profile;
+
+  /// The platform does not hand out saved keys at all.
+  final bool keysWithheld;
 
   @override
   State<_ProfileTile> createState() => _ProfileTileState();
@@ -143,6 +162,8 @@ class _ProfileTileState extends State<_ProfileTile> {
           )
         else if (p.open)
           Text('开放网络，无需密码', style: theme.textTheme.bodyMedium)
+        else if (widget.keysWithheld)
+          Text('系统不向应用提供已保存网络的密码', style: theme.textTheme.bodyMedium)
         else
           Text('企业级（802.1X）网络没有可分享的密码', style: theme.textTheme.bodyMedium),
         if (p.qrPayload case final payload?) ...[

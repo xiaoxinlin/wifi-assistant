@@ -11,12 +11,21 @@ import '../../wifi_format.dart';
 /// Join QR codes: reading them off a picture or the clipboard, and making
 /// one for a network.
 class QrTab extends StatelessWidget {
-  const QrTab({super.key, required this.qr, this.canJoin = false});
+  const QrTab({
+    super.key,
+    required this.qr,
+    this.canJoin = false,
+    this.canReadClipboard = true,
+  });
 
   final QrController qr;
 
   /// Whether this device joins a network by itself.
   final bool canJoin;
+
+  /// Whether a screenshot on the clipboard can be read; only Windows keeps
+  /// one an app may see.
+  final bool canReadClipboard;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +42,11 @@ class QrTab extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _ReaderCard(qr: qr, canJoin: canJoin),
+                  _ReaderCard(
+                    qr: qr,
+                    canJoin: canJoin,
+                    canReadClipboard: canReadClipboard,
+                  ),
                   const SizedBox(height: 12),
                   _Maker(qr: qr),
                 ],
@@ -55,10 +68,15 @@ Future<void> _copy(BuildContext context, String text, String done) async {
 
 /// What was read, and a way to read more.
 class _ReaderCard extends StatelessWidget {
-  const _ReaderCard({required this.qr, required this.canJoin});
+  const _ReaderCard({
+    required this.qr,
+    required this.canJoin,
+    required this.canReadClipboard,
+  });
 
   final QrController qr;
   final bool canJoin;
+  final bool canReadClipboard;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +101,12 @@ class _ReaderCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text('选一张带二维码的图片，或直接读剪贴板里的截图。认出 WiFi 二维码后可以连接。', style: muted),
+            Text(
+              canReadClipboard
+                  ? '选一张带二维码的图片，或直接读剪贴板里的截图。认出 WiFi 二维码后可以连接。'
+                  : '选一张带二维码的图片。认出 WiFi 二维码后可以连接。',
+              style: muted,
+            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -94,11 +117,12 @@ class _ReaderCard extends StatelessWidget {
                   icon: const Icon(Icons.image_outlined, size: 18),
                   label: const Text('选择图片'),
                 ),
-                OutlinedButton.icon(
-                  onPressed: busy ? null : qr.readClipboard,
-                  icon: const Icon(Icons.content_paste, size: 18),
-                  label: const Text('读取剪贴板'),
-                ),
+                if (canReadClipboard)
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : qr.readClipboard,
+                    icon: const Icon(Icons.content_paste, size: 18),
+                    label: const Text('读取剪贴板'),
+                  ),
               ],
             ),
             if (busy) ...[

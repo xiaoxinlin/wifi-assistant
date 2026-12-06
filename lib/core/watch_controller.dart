@@ -13,6 +13,15 @@ import 'errors.dart';
 /// settings, and whether a device is muted); this class stores the settings,
 /// starts and stops the core's loop, and forwards the notices.
 class WatchController extends ChangeNotifier {
+  WatchController({this.onStarted, this.onStopped});
+
+  /// Runs whenever the watch is up: the host is asked to keep the app
+  /// running while it is in the background.
+  final Future<void> Function()? onStarted;
+
+  /// Runs whenever the watch is down, whether by `stop` or by the core
+  /// ending the stream: the host may let go.
+  final Future<void> Function()? onStopped;
   WatchSettings _settings = WatchSettings(
     enabled: false,
     intervalSecs: BigInt.from(60),
@@ -85,10 +94,11 @@ class WatchController extends ChangeNotifier {
       onError: (Object error) {
         if (run == _run) _fail(describeError(error));
       },
-      onDone: () => _onDone(run),
+      onDone: () => unawaited(_onDone(run)),
       cancelOnError: true,
     );
     notifyListeners();
+    await _tell(onStarted);
   }
 
   /// Stops the watch. The sweep in progress is left to finish.
@@ -104,6 +114,16 @@ class WatchController extends ChangeNotifier {
     notifyListeners();
     await subscription?.cancel();
     await stopped;
+    await _tell(onStopped);
+  }
+
+  /// Tells the host; a host that does not answer is no reason to fail.
+  Future<void> _tell(Future<void> Function()? hook) async {
+    try {
+      await hook?.call();
+    } catch (_) {
+      // The host reports its own failures.
+    }
   }
 
   /// Stores changed settings and starts or stops the watch to match.
@@ -148,12 +168,13 @@ class WatchController extends ChangeNotifier {
 
   /// A stream that closes without being stopped (core gone) just ends the
   /// watch; the settings still say it should run, so the UI offers a restart.
-  void _onDone(int run) {
+  Future<void> _onDone(int run) async {
     if (run != _run) return;
     _run++;
     _running = false;
     _subscription = null;
     notifyListeners();
+    await _tell(onStopped);
   }
 
   void _fail(String message) {
@@ -162,6 +183,7 @@ class WatchController extends ChangeNotifier {
     _subscription = null;
     _error = message;
     notifyListeners();
+    unawaited(_tell(onStopped));
   }
 
   @override

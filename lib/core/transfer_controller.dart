@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../platform/host_bridge.dart';
 import '../src/rust/api/model.dart';
 import '../src/rust/api/pick.dart';
 import '../src/rust/api/transfer.dart';
@@ -103,6 +104,20 @@ class TransferController extends ChangeNotifier {
   final Future<Directory?> Function() _downloadsDirectory;
   final TransferFiles _files;
 
+  /// The controller as the platform behind `bridge` needs it. Windows has
+  /// the core's own dialogs and the Downloads folder. Android's pickers are
+  /// the system's, received files land in a folder of the app's own, and
+  /// the host then puts them into Downloads for the user to find.
+  factory TransferController.forPlatform(HostBridge bridge) => bridge.isAndroid
+      ? TransferController(
+          downloadsDirectory: bridge.downloadsDirectory,
+          files: TransferFiles(
+            chooseFiles: bridge.pickFiles,
+            publish: bridge.publishDownload,
+          ),
+        )
+      : TransferController();
+
   /// True while the files the user picked are being read in.
   bool _picking = false;
 
@@ -155,6 +170,13 @@ class TransferController extends ChangeNotifier {
 
   /// True while picked files are being read in; large ones take a moment.
   bool get isPicking => _picking;
+
+  /// Whether the page can open the receive folder in a file manager.
+  bool get canRevealReceiveDir => _files.reveal != null;
+
+  /// Whether received files are handed to the platform, into the place it
+  /// keeps downloads; the receive folder is then only the way-station.
+  bool get savesToDownloads => _files.publish != null;
 
   /// Where a received file was put for the user to find; `null` while it is
   /// only in [receiveDir].

@@ -1,16 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/host_controller.dart';
 import '../../../core/network_controller.dart';
 import '../../../src/rust/api/model.dart';
 import '../../charts/channel_chart.dart';
+import 'wifi_guide.dart';
 import '../../widgets/info_card.dart';
 import '../../wifi_format.dart';
 
 /// The access points around, and how busy their channels are.
 class ChannelsTab extends StatelessWidget {
-  const ChannelsTab({super.key, required this.network});
+  const ChannelsTab({super.key, required this.network, required this.host});
 
   final NetworkController network;
+
+  /// Clears what kept the last scan from running.
+  final HostController host;
 
   @override
   Widget build(BuildContext context) {
@@ -65,9 +70,22 @@ class ChannelsTab extends StatelessWidget {
                           color: scheme.errorContainer,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text(
-                          error,
-                          style: TextStyle(color: scheme.onErrorContainer),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              error,
+                              style: TextStyle(color: scheme.onErrorContainer),
+                            ),
+                            if (network.scanProblem case final problem?
+                                when problem.fixable)
+                              WifiFix(
+                                compact: true,
+                                problem: problem,
+                                host: host,
+                                onDone: network.scan,
+                              ),
+                          ],
                         ),
                       ),
                     ],
@@ -83,7 +101,7 @@ class ChannelsTab extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              '点「扫描」查看周围的网络和信道占用，大约需要 4 秒。',
+                              '点「扫描」查看周围的网络和信道占用，需要几秒钟。',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
@@ -129,6 +147,17 @@ class ChannelsTab extends StatelessWidget {
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
+                      // Such as the system limiting how often an app may ask.
+                      if (network.scanNote case final note?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            note,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                     ],
                   ],
                 ),

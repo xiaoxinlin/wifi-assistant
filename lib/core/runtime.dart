@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../platform/host_bridge.dart';
 import '../src/rust/api.dart';
 import '../src/rust/api/model.dart';
 import '../src/rust/frb_generated.dart';
@@ -12,10 +13,19 @@ enum BootstrapState { loading, ready, failed }
 /// Owns the Rust runtime: one initialization at startup, then the platform
 /// capabilities every page consults before offering a feature.
 class AppRuntime extends ChangeNotifier {
-  AppRuntime({Future<Directory> Function()? dataDirProvider})
-    : _dataDirProvider = dataDirProvider ?? getApplicationSupportDirectory;
+  AppRuntime({
+    Future<Directory> Function()? dataDirProvider,
+    HostBridge? bridge,
+  }) : _dataDirProvider = dataDirProvider ?? getApplicationSupportDirectory,
+       _bridge = bridge ?? defaultHostBridge();
 
   final Future<Directory> Function() _dataDirProvider;
+
+  /// What the host provides besides the core: on Android the Wi-Fi facts,
+  /// the permissions and the service that keeps the app running.
+  final HostBridge _bridge;
+
+  HostBridge get bridge => _bridge;
 
   BootstrapState _state = BootstrapState.loading;
   String? _error;
@@ -49,6 +59,7 @@ class AppRuntime extends ChangeNotifier {
       await coreInit(dataDir: dir.path);
       _coreVersion = await version();
       _caps = await platformCaps();
+      await tellDns();
       _state = BootstrapState.ready;
     } catch (e, stack) {
       _error = e.toString();
@@ -56,5 +67,23 @@ class AppRuntime extends ChangeNotifier {
       debugPrint('Rust core failed to start: $e\n$stack');
     }
     notifyListeners();
+  }
+
+  /// Tells the core which DNS servers the active network uses, where the
+  /// system does not let it read them for itself. Said again whenever the
+  /// network changes, through [networkChanged].
+  Future<void> tellDns() async {
+    final servers = await _bridge.dnsServers();
+    if (servers.isNotEmpty) await coreSetDns(servers: servers);
+  }
+
+  /// The network the device is on may have changed: what depends on it is
+  /// read again.
+  Future<void> networkChanged() async {
+    try {
+      await tellDns();
+    } catch (e) {
+      debugPrint('The DNS servers could not be read again: $e');
+    }
   }
 }

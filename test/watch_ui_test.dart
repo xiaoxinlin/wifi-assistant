@@ -431,6 +431,23 @@ void main() {
       await tester.pump();
     });
 
+    testWidgets('the message in the window goes away by itself', (
+      tester,
+    ) async {
+      // A bar with an action stays until tapped unless told otherwise, and
+      // one that never leaves covers the bottom of every page.
+      await booted(tester, [
+        phone(),
+      ], change: presenceLine(phoneId, PresenceKind.online, DateTime.now()));
+      expect(find.textContaining('设备上线：'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('设备上线：'), findsNothing);
+      expect(find.text('扫描'), findsNothing);
+    });
+
     testWidgets('an alias the user gave names the device in the message', (
       tester,
     ) async {
