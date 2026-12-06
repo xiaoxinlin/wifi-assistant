@@ -222,8 +222,8 @@ jobs:
         with:
           files: dist/*
           body: |
-            WiFi 助手 ${{ github.ref_name }}（探针包）
+            WiFi 助手 ${{ github.ref_name }}
 
-            - **wifi-assistant-android.apk**：安卓端，安装即用（需允许安装未知来源应用）。安卓平台层尚未接入（M6 计划），此包用于验证安装、启动与界面。
+            - **wifi-assistant-android.apk**：安卓端，安装即用（需允许安装未知来源应用）。首次使用请在「网络」页按提示授予定位权限：安卓只向有定位权限的应用提供 WiFi 信息，扫描与连接还需打开定位开关。后台巡检或互传进行时，通知栏会常驻一条服务通知；在最近任务里划掉应用即结束。
             - **wifi-assistant-windows.zip**：Windows 端，解压后运行 `wifi_assistant.exe`。
           generate_release_notes: true
