@@ -56,16 +56,55 @@ class TransferRecord {
   final BigInt bytes;
 }
 
+/// How the host hands files over: the dialogs of the core on Windows, the
+/// system's pickers through the platform layer on Android. A missing
+/// [chooseFolder] or [reveal] means the platform has no such thing.
+class TransferFiles {
+  const TransferFiles({
+    this.chooseFiles,
+    this.chooseFolder,
+    this.reveal,
+    this.publish,
+  });
+
+  /// Asks for files to offer; empty when nothing was picked.
+  final Future<List<String>> Function()? chooseFiles;
+
+  /// Asks for the folder received files go to; `null` when nothing was
+  /// picked.
+  final Future<String?> Function()? chooseFolder;
+
+  /// Shows a folder in the platform's file manager.
+  final Future<void> Function(String path)? reveal;
+
+  /// Puts a received file where the user finds it, and says where. Only
+  /// platforms whose receive folder is out of sight have one.
+  final Future<String?> Function(String name)? publish;
+}
+
 /// Drives LAN file sharing: what is offered, the link the other devices
 /// open, and what moves.
 ///
 /// Files picked while sharing is off wait in a tray and go out the moment
 /// it is switched on; picked while on, they are offered at once.
 class TransferController extends ChangeNotifier {
-  TransferController({Future<Directory?> Function()? downloadsDirectory})
-    : _downloadsDirectory = downloadsDirectory ?? getDownloadsDirectory;
+  TransferController({
+    Future<Directory?> Function()? downloadsDirectory,
+    TransferFiles? files,
+  }) : _downloadsDirectory = downloadsDirectory ?? getDownloadsDirectory,
+       _files =
+           files ??
+           TransferFiles(
+             chooseFiles: pickFiles,
+             chooseFolder: pickFolder,
+             reveal: (path) => revealFolder(path: path),
+           );
 
   final Future<Directory?> Function() _downloadsDirectory;
+  final TransferFiles _files;
+
+  /// True while the files the user picked are being read in.
+  bool _picking = false;
 
   TransferState _state = TransferState.off;
   String? _error;
@@ -88,6 +127,10 @@ class TransferController extends ChangeNotifier {
   /// How many finished transfers, or pieces of text, are kept.
   static const recordLimit = 50;
 
+  /// Where each finished upload ended up, by name, when the host moved it
+  /// out of the receive folder.
+  final Map<String, String> _placed = {};
+
   StreamSubscription<TransferEvent>? _events;
 
   TransferState get state => _state;
@@ -106,6 +149,16 @@ class TransferController extends ChangeNotifier {
       files.fold(BigInt.zero, (sum, file) => sum + file.size);
 
   String get receiveDir => _receiveDir;
+
+  /// Whether a folder can be chosen for received files at all.
+  bool get canChooseReceiveDir => _files.chooseFolder != null;
+
+  /// True while picked files are being read in; large ones take a moment.
+  bool get isPicking => _picking;
+
+  /// Where a received file was put for the user to find; `null` while it is
+  /// only in [receiveDir].
+  String? savedTo(String name) => _placed[name];
 
   /// In progress, in the order they began.
   List<TransferJob> get jobs => List.unmodifiable(_jobs.values);
@@ -165,12 +218,19 @@ class TransferController extends ChangeNotifier {
 
   /// Lets the user pick files to offer.
   Future<void> addFiles() async {
+    final choose = _files.chooseFiles;
+    if (choose == null) return;
+    _picking = true;
+    notifyListeners();
     final List<String> picked;
     try {
-      picked = await pickFiles();
+      picked = await choose();
     } catch (e) {
       _fail(describeError(e));
       return;
+    } finally {
+      _picking = false;
+      notifyListeners();
     }
     if (picked.isEmpty) return;
     if (_state == TransferState.on) {
@@ -239,9 +299,11 @@ class TransferController extends ChangeNotifier {
 
   /// Lets the user choose where uploads are saved.
   Future<void> chooseReceiveDir() async {
+    final choose = _files.chooseFolder;
+    if (choose == null) return;
     final String? picked;
     try {
-      picked = await pickFolder();
+      picked = await choose();
       if (picked != null && _state == TransferState.on) {
         await transferSetReceiveDir(path: picked);
       }
@@ -289,15 +351,35 @@ class TransferController extends ChangeNotifier {
     _jobs.clear();
     _shared.clear();
     _notes.clear();
+    _placed.clear();
     notifyListeners();
   }
 
   /// Shows the receive folder in the file manager.
   Future<void> revealReceiveDir() async {
+    final reveal = _files.reveal;
+    if (reveal == null) return;
     try {
-      await revealFolder(path: _receiveDir);
+      await reveal(_receiveDir);
     } catch (e) {
       _fail(describeError(e));
+    }
+  }
+
+  /// Asks the host to put a file that arrived where the user finds it. When
+  /// it does, the record says where; when not, the file is still where the
+  /// receive folder is.
+  Future<void> _publish(String name) async {
+    final publish = _files.publish;
+    if (publish == null) return;
+    try {
+      final where = await publish(name);
+      if (where != null) {
+        _placed[name] = where;
+        notifyListeners();
+      }
+    } catch (_) {
+      // Still in the receive folder, which the page names.
     }
   }
 
@@ -341,6 +423,10 @@ class TransferController extends ChangeNotifier {
         }
       case TransferKind.done || TransferKind.failed:
         _jobs.remove(event.name);
+        if (event.kind == TransferKind.done &&
+            event.direction == TransferDirection.receive) {
+          unawaited(_publish(event.name));
+        }
         _records.add(
           TransferRecord(
             name: event.name,

@@ -8,7 +8,7 @@ import 'model.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `reading`
+// These functions are ignored because they are not marked as `pub`: `readings`
 
 /// Reads every QR code in a picture, each with its `WIFI:` facts when it has
 /// any. Empty when the picture shows no code.
@@ -16,6 +16,7 @@ Future<List<QrReading>> qrRead({required String path}) =>
     RustLib.instance.api.crateApiQrQrRead(path: path);
 
 /// Reads every QR code in the picture on the clipboard, as [qr_read] does
-/// for a picture file.
+/// for a picture file. Only Windows has a picture on its clipboard that an
+/// app may read.
 Future<List<QrReading>> qrReadClipboard() =>
     RustLib.instance.api.crateApiQrQrReadClipboard();

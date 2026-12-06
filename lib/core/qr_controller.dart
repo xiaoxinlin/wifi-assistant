@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../platform/wifi_source.dart';
 import '../src/rust/api/model.dart';
 import '../src/rust/api/pick.dart';
 import '../src/rust/api/qr.dart';
@@ -9,7 +10,15 @@ import 'errors.dart';
 /// Reads Wi-Fi QR codes out of pictures and the clipboard, joins the network
 /// one names, and writes the code for a network of the user's own.
 class QrController extends ChangeNotifier {
-  QrController({this.onJoined});
+  QrController({
+    this.onJoined,
+    WifiSource? source,
+    Future<String?> Function()? choosePicture,
+  }) : _source = source ?? const RustWifiSource(),
+       _pickImage = choosePicture ?? pickImage;
+
+  final WifiSource _source;
+  final Future<String?> Function() _pickImage;
 
   /// Runs once a join succeeded: the connection and the saved profiles have
   /// changed.
@@ -51,7 +60,7 @@ class QrController extends ChangeNotifier {
   Future<void> readPicture() async {
     final String? picked;
     try {
-      picked = await pickImage();
+      picked = await _pickImage();
     } catch (e) {
       _readFailed(describeError(e));
       return;
@@ -103,7 +112,7 @@ class QrController extends ChangeNotifier {
     _joined = null;
     notifyListeners();
     try {
-      await wifiJoin(
+      await _source.join(
         ssid: wifi.ssid,
         password: wifi.auth.toLowerCase() == 'nopass' ? '' : wifi.password,
         hidden: wifi.hidden,
