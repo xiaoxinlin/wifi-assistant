@@ -300,3 +300,11 @@ pub fn arp_blocking(ip: Ipv4Addr) -> Option<[u8; 6]> {
         Some(mac)
     }
 }
+
+/// The IP Helper API sends echo requests for any user.
+pub fn own_echo() -> bool {
+    true
+}
+
+/// Every adapter says which DNS servers it uses; there is nothing to be told.
+pub fn set_dns(_servers: Vec<Ipv4Addr>) {}

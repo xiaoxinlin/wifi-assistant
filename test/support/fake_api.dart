@@ -96,6 +96,62 @@ class FakeApi extends RustLibApi {
     tray: trayCap,
   );
 
+  /// What the core was last told about the network's DNS servers.
+  List<String> dnsServers = [];
+
+  /// Returned in place of the core's channel plans.
+  List<ChannelPlan> plans = [];
+
+  @override
+  Future<void> crateApiCoreSetDns({required List<String> servers}) async {
+    calls.add('core-set-dns');
+    dnsServers = servers;
+  }
+
+  @override
+  Future<int> crateApiWifiWifiChannelFromKhz({
+    required int frequencyKhz,
+  }) async {
+    calls.add('wifi-channel-from-khz');
+    if (frequencyKhz == 2484000) return 14;
+    const Iterable<(int, int)> bands = [
+      (2407000, 2412000),
+      (5000000, 5000000),
+      (5950000, 5925001),
+    ];
+    for (final (base, least) in bands) {
+      if (frequencyKhz >= least && frequencyKhz <= base + 5000 * 200) {
+        return (frequencyKhz - base) ~/ 5000;
+      }
+    }
+    return 0;
+  }
+
+  @override
+  Future<String> crateApiWifiWifiBandFromKhz({
+    required int frequencyKhz,
+  }) async {
+    calls.add('wifi-band-from-khz');
+    if (frequencyKhz < 2500000) return '2.4G';
+    if (frequencyKhz < 5925000) return '5G';
+    if (frequencyKhz < 7125000) return '6G';
+    return '';
+  }
+
+  @override
+  Future<int> crateApiWifiWifiQualityFromRssi({required int rssi}) async {
+    calls.add('wifi-quality-from-rssi');
+    return (2 * (rssi + 100)).clamp(0, 100);
+  }
+
+  @override
+  Future<List<ChannelPlan>> crateApiWifiWifiChannelPlans({
+    required List<WlanNetwork> networks,
+  }) async {
+    calls.add('wifi-channel-plans');
+    return plans;
+  }
+
   @override
   Future<DeviceMeta> crateApiModelDeviceMetaDefault() async => const DeviceMeta(
     alias: '',

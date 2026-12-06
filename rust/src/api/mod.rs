@@ -27,26 +27,29 @@ pub fn version() -> String {
 
 /// Reports which native capabilities exist on the current platform.
 pub fn platform_caps() -> model::PlatformCaps {
-    #[cfg(windows)]
-    {
-        model::PlatformCaps {
-            os: std::env::consts::OS.to_owned(),
-            wifi_native: true,
-            raw_icmp: true,
-            saved_profiles: true,
-            tray: true,
-        }
+    // Only Windows does everything from the core; Android's Wi-Fi side is
+    // its platform layer's, and echo requests depend on what the system lets
+    // this process send.
+    let here = cfg!(windows);
+    model::PlatformCaps {
+        os: std::env::consts::OS.to_owned(),
+        wifi_native: here,
+        raw_icmp: here || crate::sys::own_echo(),
+        saved_profiles: here,
+        tray: here,
     }
-    #[cfg(not(windows))]
-    {
-        model::PlatformCaps {
-            os: std::env::consts::OS.to_owned(),
-            wifi_native: false,
-            raw_icmp: false,
-            saved_profiles: false,
-            tray: false,
-        }
-    }
+}
+
+/// Tells the core which DNS servers the active network uses. Android keeps
+/// them out of every file an app may read, so its platform layer reports them
+/// here; elsewhere the system tells by itself and the call does nothing.
+pub fn core_set_dns(servers: Vec<String>) {
+    crate::sys::set_dns(
+        servers
+            .iter()
+            .filter_map(|server| server.parse().ok())
+            .collect(),
+    );
 }
 
 /// Initializes the core. Must run once before any other call.

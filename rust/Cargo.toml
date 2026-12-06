@@ -43,6 +43,11 @@ tokio-util = "0.7.20"
 # Making the pictures the QR reader is tested on.
 qrcode = "0.15.0"
 
+[target.'cfg(any(target_os = "android", target_os = "linux"))'.dependencies]
+# The system interfaces of Android (and Linux): interfaces, netlink, and
+# the ICMP datagram sockets echo requests go out through.
+libc = "0.2"
+
 [target."cfg(windows)".dependencies]
 windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_WiFi", "Win32_Networking_WinSock", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader",
             "Win32_System_Com", "Win32_System_Threading", "Win32_Graphics_Gdi", "Win32_UI_Shell_Common",

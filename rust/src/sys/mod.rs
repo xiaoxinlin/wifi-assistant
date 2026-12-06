@@ -1,17 +1,37 @@
 //! Platform hooks. Everything that needs a native API lives in the
 //! per-platform submodule; `lan` only sees the neutral types below.
+//!
+//! Three of the modules are neutral, so their reading is tested everywhere:
+//! [icmp] (echo requests as bytes), [netlink] (the kernel's tables as
+//! messages) and [procfs] (the kernel's tables as files).
 
+pub mod icmp;
+#[cfg(any(target_os = "android", target_os = "linux"))]
+mod linux;
+pub mod netlink;
+#[cfg(any(target_os = "android", target_os = "linux"))]
+use linux as platform;
+pub mod procfs;
+#[cfg(not(any(windows, target_os = "android", target_os = "linux")))]
+mod stub;
+#[cfg(not(any(windows, target_os = "android", target_os = "linux")))]
+use stub as platform;
 #[cfg(windows)]
 mod win;
+#[cfg(windows)]
+use win as platform;
 
-#[cfg(not(windows))]
-mod stub;
+/// Whether echo requests go out from a socket of this process's own; the
+/// system's `ping` is the way otherwise.
+pub fn own_echo() -> bool {
+    platform::own_echo()
+}
 
-mod platform {
-    #[cfg(not(windows))]
-    pub use super::stub::*;
-    #[cfg(windows)]
-    pub use super::win::*;
+/// Remembers the DNS servers of the active network, for the platforms where
+/// only the platform layer can learn them (Android). Elsewhere it does
+/// nothing: the system tells by itself.
+pub fn set_dns(servers: Vec<Ipv4Addr>) {
+    platform::set_dns(servers)
 }
 
 use std::net::Ipv4Addr;

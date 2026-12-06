@@ -2049,6 +2049,7 @@ dependencies = [
  "futures-util",
  "getrandom",
  "image",
+ "libc",
  "mdns-sd",
  "qrcode",
  "quick-xml",

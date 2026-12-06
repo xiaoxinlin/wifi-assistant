@@ -5,9 +5,33 @@ use std::time::Duration;
 
 use tokio_util::sync::CancellationToken;
 
-use crate::api::model::{SavedProfile, ScanResult, SignalSample, WifiConnection};
+use crate::api::model::{
+    ChannelPlan, SavedProfile, ScanResult, SignalSample, WifiConnection, WlanNetwork,
+};
 use crate::frb_generated::StreamSink;
 use crate::wifi;
+
+/// The channel a frequency carries. For a platform layer that brings raw
+/// numbers (Android's does); the core's own Wi-Fi side uses these privately.
+pub fn wifi_channel_from_khz(frequency_khz: u32) -> u32 {
+    wifi::channel_from_khz(frequency_khz)
+}
+
+/// The band a frequency is in: "2.4G", "5G" or "6G".
+pub fn wifi_band_from_khz(frequency_khz: u32) -> String {
+    wifi::channels::band_of_khz(frequency_khz).to_owned()
+}
+
+/// The signal quality, 0 to 100, that a strength in dBm reads as.
+pub fn wifi_quality_from_rssi(rssi: i32) -> u32 {
+    wifi::quality_from_rssi(rssi)
+}
+
+/// Which channels are busy and which to prefer, for the surrounding networks
+/// another platform layer listed.
+pub fn wifi_channel_plans(networks: Vec<WlanNetwork>) -> Vec<ChannelPlan> {
+    wifi::channels::plan(&networks)
+}
 
 /// Token of the sampling loop that is running. Starting a new one stops the
 /// previous.

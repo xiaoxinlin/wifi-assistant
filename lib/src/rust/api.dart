@@ -16,6 +16,12 @@ Future<String> version() => RustLib.instance.api.crateApiVersion();
 Future<PlatformCaps> platformCaps() =>
     RustLib.instance.api.crateApiPlatformCaps();
 
+/// Tells the core which DNS servers the active network uses. Android keeps
+/// them out of every file an app may read, so its platform layer reports them
+/// here; elsewhere the system tells by itself and the call does nothing.
+Future<void> coreSetDns({required List<String> servers}) =>
+    RustLib.instance.api.crateApiCoreSetDns(servers: servers);
+
 /// Initializes the core. Must run once before any other call.
 ///
 /// `data_dir` is an app-private directory (provided by the Dart side through

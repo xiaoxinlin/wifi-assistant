@@ -76,6 +76,9 @@ android {
         // sideloaded and never submitted to Play, so the store's minimum
         // target does not apply. The check is fatal for release builds.
         disable += "ExpiredTargetSdkVersion"
+        // Asking to be left out of battery optimisation is the point of the
+        // watch: a device that dozes misses every round.
+        disable += "BatteryLife"
     }
 }
 
@@ -87,4 +90,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Picking a picture or files, and asking for permissions, go through the
+    // activity result APIs.
+    implementation("androidx.activity:activity:1.9.3")
 }

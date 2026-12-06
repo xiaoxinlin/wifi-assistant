@@ -1,5 +1,5 @@
-//! Placeholder platform hooks for systems whose native layer is not wired up
-//! yet. The Android build fills these in (system `ping`, netlink neighbours).
+//! Placeholder platform hooks for systems whose native layer is not wired
+//! up (neither Windows nor Android and its like).
 
 use std::net::Ipv4Addr;
 
@@ -12,6 +12,12 @@ pub fn local_nets() -> Result<Vec<LocalNet>, String> {
 pub fn neighbors() -> Vec<Neighbor> {
     Vec::new()
 }
+
+pub fn own_echo() -> bool {
+    false
+}
+
+pub fn set_dns(_servers: Vec<Ipv4Addr>) {}
 
 pub fn ping_blocking(_ip: Ipv4Addr, _timeout_ms: u32) -> Option<u32> {
     None

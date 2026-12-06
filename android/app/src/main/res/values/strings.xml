@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_channel">后台巡检</string>
+    <string name="alerts_channel">提醒</string>
+    <string name="watch_title">WiFi 助手</string>
+    <string name="watch_text">正在后台运行：巡检与互传保持可用</string>
+</resources>

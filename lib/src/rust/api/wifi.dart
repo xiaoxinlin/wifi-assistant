@@ -8,6 +8,29 @@ import 'model.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+/// The channel a frequency carries. For a platform layer that brings raw
+/// numbers (Android's does); the core's own Wi-Fi side uses these privately.
+Future<int> wifiChannelFromKhz({required int frequencyKhz}) => RustLib
+    .instance
+    .api
+    .crateApiWifiWifiChannelFromKhz(frequencyKhz: frequencyKhz);
+
+/// The band a frequency is in: "2.4G", "5G" or "6G".
+Future<String> wifiBandFromKhz({required int frequencyKhz}) => RustLib
+    .instance
+    .api
+    .crateApiWifiWifiBandFromKhz(frequencyKhz: frequencyKhz);
+
+/// The signal quality, 0 to 100, that a strength in dBm reads as.
+Future<int> wifiQualityFromRssi({required int rssi}) =>
+    RustLib.instance.api.crateApiWifiWifiQualityFromRssi(rssi: rssi);
+
+/// Which channels are busy and which to prefer, for the surrounding networks
+/// another platform layer listed.
+Future<List<ChannelPlan>> wifiChannelPlans({
+  required List<WlanNetwork> networks,
+}) => RustLib.instance.api.crateApiWifiWifiChannelPlans(networks: networks);
+
 /// The network the Wi-Fi adapter is connected to.
 Future<WifiConnection> wifiConnection() =>
     RustLib.instance.api.crateApiWifiWifiConnection();
