@@ -205,7 +205,7 @@ class PlatformPlugin(private val activity: MainActivity) : MethodChannel.MethodC
 
     /**
      * Asks the system to join, then waits for the adapter to be on the
-     * network. Up to Android 10 the switch follows at once. From Android 11
+     * network. Up to Android 9 the switch follows at once. From Android 10
      * on the system connects on its own terms: at once when the user has
      * already allowed this app to connect, otherwise after a tap on the
      * notification it puts up, so the wait is short there and ends with
@@ -225,7 +225,7 @@ class PlatformPlugin(private val activity: MainActivity) : MethodChannel.MethodC
                 "系统不允许应用直接连接，请在系统的 WiFi 设置里手动连接",
             )
         }
-        val suggested = Build.VERSION.SDK_INT >= 30
+        val suggested = Build.VERSION.SDK_INT >= 29
         worker.execute {
             val wait = if (suggested) SHORT_WAIT else JOIN_WAIT
             val deadline = SystemClock.elapsedRealtime() + wait

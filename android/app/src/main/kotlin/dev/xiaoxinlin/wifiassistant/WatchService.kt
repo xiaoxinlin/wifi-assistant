@@ -13,8 +13,10 @@ import android.os.IBinder
  * share page served: Android freezes a process whose activity is in the
  * background, but lets one with a visible foreground service keep its
  * timers. It does no work itself; the core's watch runs in the Flutter
- * engine. It holds the Wi-Fi lock that stops the radio from dozing off in
- * between two rounds.
+ * engine. On Android 9 and before it also holds the Wi-Fi lock that keeps
+ * the radio from dozing off in between two rounds; later systems ignore
+ * that lock, and for them being let out of battery optimisation is what
+ * keeps the rounds going.
  */
 class WatchService : Service() {
     private var wifiLock: WifiManager.WifiLock? = null

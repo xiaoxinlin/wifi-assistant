@@ -47,7 +47,7 @@ class WifiFacts(context: Context) {
     @Suppress("DEPRECATION")
     fun link(): Map<String, Any?>? {
         val info: WifiInfo = wifi?.connectionInfo ?: return null
-        val ssid = info.getSsid().orEmpty().removeSurrounding("\"")
+        val ssid = info.getSSID().orEmpty().removeSurrounding("\"")
         if (ssid.isEmpty() || ssid == "<unknown ssid>") return null
         val link = info.linkSpeed
         val rx = if (Build.VERSION.SDK_INT >= 29) info.rxLinkSpeedMbps else link
@@ -67,7 +67,7 @@ class WifiFacts(context: Context) {
     fun connection(): Map<String, Any?>? {
         val now = link() ?: return null
         val bssid = now["bssid"] as? String ?: ""
-        val seen = scanResults().firstOrNull { it.getBSSID().equals(bssid, ignoreCase = true) }
+        val seen = scanResults().firstOrNull { it.BSSID.equals(bssid, ignoreCase = true) }
         val security = securityOf(seen?.capabilities.orEmpty())
         return now + mapOf(
             "auth" to security.auth,
@@ -79,7 +79,7 @@ class WifiFacts(context: Context) {
     /** Whether the adapter is on the network named `ssid` now. */
     @Suppress("DEPRECATION")
     fun onNetwork(ssid: String): Boolean {
-        val now = wifi?.connectionInfo?.getSsid().orEmpty().removeSurrounding("\"")
+        val now = wifi?.connectionInfo?.getSSID().orEmpty().removeSurrounding("\"")
         return now == ssid
     }
 
@@ -105,8 +105,8 @@ class WifiFacts(context: Context) {
     fun networkOf(result: ScanResult): Map<String, Any?> {
         val security = securityOf(result.capabilities.orEmpty())
         return mapOf(
-            "ssid" to result.getSSID().orEmpty(),
-            "bssid" to result.getBSSID().orEmpty(),
+            "ssid" to result.SSID.orEmpty(),
+            "bssid" to result.BSSID.orEmpty(),
             "rssi" to result.level,
             "frequencyMhz" to result.frequency,
             "standard" to standardOf(result),
@@ -154,29 +154,30 @@ class WifiFacts(context: Context) {
      * `disallowed` (the user turned this app off as a network suggester) or
      * `refused` (anything else).
      *
-     * Up to Android 10 the key is saved the way the Settings app saves it and
-     * the adapter is switched over. From Android 11 an app may only suggest
-     * the network: the system connects by itself, after the user has allowed
-     * the app to do so once.
+     * Up to Android 9 the key is saved the way the Settings app saves it and
+     * the adapter is switched over. From Android 10 on this app (which
+     * targets that version, as every build must that reads the neighbours'
+     * addresses) may only suggest the network: the system connects by
+     * itself, after the user has allowed the app to do so once.
      */
     @Suppress("DEPRECATION")
     fun join(ssid: String, password: String, hidden: Boolean): String? {
         val manager = wifi ?: return "refused"
         return try {
-            if (Build.VERSION.SDK_INT >= 30) {
+            if (Build.VERSION.SDK_INT >= 29) {
                 val suggestion = WifiNetworkSuggestion.Builder().setSsid(ssid)
                 if (password.isNotEmpty()) suggestion.setWpa2Passphrase(password)
                 suggestion.setIsHiddenSsid(hidden)
                 val list = listOf(suggestion.build())
                 var status = manager.addNetworkSuggestions(list)
-                if (status == WifiManager.STATUS_SUGGESTION_ERROR_ADD_DUPLICATE) {
+                if (status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE) {
                     // Suggested before; asking again re-offers the notification.
                     manager.removeNetworkSuggestions(list)
                     status = manager.addNetworkSuggestions(list)
                 }
                 when (status) {
                     WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS -> null
-                    WifiManager.STATUS_SUGGESTION_ERROR_APP_DISALLOWED -> "disallowed"
+                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED -> "disallowed"
                     else -> "invalid"
                 }
             } else {
