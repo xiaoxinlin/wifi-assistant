@@ -22,6 +22,11 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <!-- Without it the Wi-Fi stack drops multicast, and no mDNS name is heard. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <!-- Before Android 10 the shared Downloads folder is a plain folder: the
+         files the share page receives are put there. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28"/>
 
     <application
         android:label="WiFi 助手"

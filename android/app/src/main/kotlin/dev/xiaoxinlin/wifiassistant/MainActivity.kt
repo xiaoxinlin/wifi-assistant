@@ -69,10 +69,17 @@ class MainActivity : FlutterFragmentActivity() {
         permissionAsker.launch(permissions.toTypedArray())
     }
 
-    /** Opens the app's page in the system settings; false when nothing could open it. */
-    fun openAppSettings(): Boolean = try {
-        val page = Uri.fromParts("package", packageName, null)
-        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, page))
+    fun openAppSettings(): Boolean =
+        open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+
+    /** Opens the system's location switch page; false when there is none. */
+    fun openLocationSettings(): Boolean = open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+
+    /** Opens the system's Wi-Fi page; false when there is none. */
+    fun openWifiSettings(): Boolean = open(Intent(Settings.ACTION_WIFI_SETTINGS))
+
+    private fun open(intent: Intent): Boolean = try {
+        startActivity(intent)
         true
     } catch (e: ActivityNotFoundException) {
         false

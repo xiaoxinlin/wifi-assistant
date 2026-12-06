@@ -2,6 +2,7 @@ package dev.xiaoxinlin.wifiassistant
 
 import android.Manifest
 import android.content.BroadcastReceiver
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -16,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.webkit.MimeTypeMap
@@ -99,6 +101,8 @@ class PlatformPlugin(private val activity: MainActivity) : MethodChannel.MethodC
                 "permissions" -> result.success(permissions())
                 "requestPermissions" -> requestPermissions(result)
                 "openAppSettings" -> result.success(activity.openAppSettings())
+                "openLocationSettings" -> result.success(activity.openLocationSettings())
+                "openWifiSettings" -> result.success(activity.openWifiSettings())
                 "connection" -> {
                     checkReady()
                     result.success(facts.connection())
@@ -122,6 +126,7 @@ class PlatformPlugin(private val activity: MainActivity) : MethodChannel.MethodC
                     copied(uris) { paths -> result.success(paths) }
                 }
                 "downloadsDirectory" -> result.success(downloadsDirectory())
+                "publishDownload" -> publishDownload(call.argument<String>("name").orEmpty(), result)
                 "notify" -> {
                     notifications.alert(
                         call.argument<String>("title").orEmpty(),
@@ -324,6 +329,12 @@ class PlatformPlugin(private val activity: MainActivity) : MethodChannel.MethodC
         } else {
             stateOf(Manifest.permission.POST_NOTIFICATIONS)
         },
+        // Before Android 10 the public Downloads folder is a plain folder.
+        "storage" to if (Build.VERSION.SDK_INT <= 28) {
+            stateOf(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else {
+            "granted"
+        },
     )
 
     /** `granted`, `notAsked`, `denied` (asked, may ask again) or `neverAsk`. */
@@ -343,7 +354,11 @@ class PlatformPlugin(private val activity: MainActivity) : MethodChannel.MethodC
             Build.VERSION.SDK_INT >= 33 &&
                 context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
         }
-        val wanted = location + notifications
+        val storage = listOf(Manifest.permission.WRITE_EXTERNAL_STORAGE).filter {
+            Build.VERSION.SDK_INT <= 28 &&
+                context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+        }
+        val wanted = location + notifications + storage
         if (wanted.isEmpty()) return result.success(permissions())
         asked.edit().apply {
             wanted.forEach { putBoolean(it, true) }
@@ -408,6 +423,78 @@ class PlatformPlugin(private val activity: MainActivity) : MethodChannel.MethodC
         val folder = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
             ?: File(context.filesDir, "downloads")
         return folder.absolutePath
+    }
+
+    /**
+     * Puts a file the share page received where the user finds it. Answers
+     * where it went, or null when it had to stay in the app's own folder.
+     */
+    private fun publishDownload(name: String, result: MethodChannel.Result) {
+        // A bare file name: the page hands over what it called the upload.
+        val plain = name.isNotBlank() && name.none { it == '/' || it == '\\' }
+        val source = if (plain) File(downloadsDirectory(), name) else null
+        if (source == null || !source.isFile) return result.success(null)
+        worker.execute {
+            val where = try {
+                publish(source)
+            } catch (e: Exception) {
+                null
+            }
+            main.post { result.success(where) }
+        }
+    }
+
+    /** The Downloads collection from Android 10 on; the public Downloads
+     * folder before that, when the app may write there. */
+    @Suppress("DEPRECATION")
+    private fun publish(source: File): String? {
+        val name = source.name
+        val type = MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
+        if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.MIME_TYPE, type ?: "application/octet-stream")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+            try {
+                resolver.openOutputStream(uri)?.use { out ->
+                    source.inputStream().use { it.copyTo(out) }
+                }
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } catch (e: Exception) {
+                resolver.delete(uri, null, null)
+                throw e
+            }
+            source.delete()
+            return "下载/$name"
+        }
+        val allowed = Manifest.permission.WRITE_EXTERNAL_STORAGE
+        if (context.checkSelfPermission(allowed) != PackageManager.PERMISSION_GRANTED) return null
+        val folder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        folder.mkdirs()
+        val target = unused(folder, name)
+        source.copyTo(target, overwrite = false)
+        source.delete()
+        return "Download/${target.name}"
+    }
+
+    /** `name` in `folder`, counted up while something already answers to it. */
+    private fun unused(folder: File, name: String): File {
+        val stem = name.substringBeforeLast('.', name)
+        val extension = name.substringAfterLast('.', "")
+        var candidate = File(folder, name)
+        var count = 1
+        while (candidate.exists()) {
+            val suffix = if (extension.isEmpty()) "" else ".$extension"
+            candidate = File(folder, "$stem ($count)$suffix")
+            count++
+        }
+        return candidate
     }
 
     // ---- Power and the background ----

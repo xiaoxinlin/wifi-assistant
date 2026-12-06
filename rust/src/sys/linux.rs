@@ -54,8 +54,10 @@ fn closed(result: libc::ssize_t) -> io::Result<libc::ssize_t> {
     }
 }
 
+/// A size as the system's calls take it: an unsigned `int` everywhere but
+/// 32-bit Android, where it is a signed one.
 fn bytes_of<T>() -> libc::socklen_t {
-    u32::try_from(std::mem::size_of::<T>()).unwrap_or(u32::MAX)
+    std::mem::size_of::<T>() as libc::socklen_t
 }
 
 /// One interface, as far as `getifaddrs` describes it.
